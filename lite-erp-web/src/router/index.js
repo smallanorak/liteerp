@@ -123,22 +123,56 @@ export default router
 /**
  * 发版后旧标签页仍在用旧的文件名：动态 import 找不到文件时，
  * 表现是"点了菜单没反应"，控制台只有一条看不懂的 SyntaxError。
- * 这里兜一层——识别到是资源加载失败就自动重载一次（15 秒内不重复，避免死循环）。
+ *
+ * 两层兜底：
+ * 1. 第一次失败自动整页重载（index.html 是 no-store，重载就能拿到新的入口文件名）；
+ * 2. 15 秒内再次失败说明重载没解决（缓存中间层、弱网、部署没落全），
+ *    这时不能再重载——会变成刷新死循环——改成一条点一下就能刷新的提示。
+ *    刷新走 location.replace 并带时间戳，绕过浏览器对入口文件的历史副本。
  */
 const CHUNK_FAIL = /dynamically imported module|Importing a module script failed|Invalid or unexpected token|Failed to fetch/i
 const RELOAD_KEY = 'liteerp_chunk_reload_at'
+const RELOAD_WINDOW = 15000
+
+function hardReload() {
+  const { pathname, search, hash } = window.location
+  const sep = search ? '&' : '?'
+  window.location.replace(`${pathname}${search}${sep}_r=${Date.now()}${hash}`)
+}
+
+/**
+ * 重载过还是失败时给一条能点的横幅。
+ * 不用 ElMessage：它的选项里没有点击回调，用户只能看到一句"请按 Ctrl+F5"。
+ */
+function showReloadBanner() {
+  if (document.getElementById('liteerp-chunk-banner')) return
+  const bar = document.createElement('div')
+  bar.id = 'liteerp-chunk-banner'
+  bar.style.cssText = [
+    'position:fixed', 'right:24px', 'bottom:24px', 'z-index:3000',
+    'display:flex', 'align-items:center', 'gap:12px',
+    'padding:12px 16px', 'border-radius:8px',
+    'background:#fef0f0', 'color:#c45656', 'font-size:13px',
+    'box-shadow:0 6px 20px rgba(0,0,0,.12)'
+  ].join(';')
+  bar.innerHTML = '<span>系统刚更新过，当前页面还是旧版本。</span>'
+    + '<button type="button" style="cursor:pointer;border:1px solid #c45656;background:#fff;'
+    + 'color:#c45656;border-radius:4px;padding:4px 10px;font-size:13px">刷新页面</button>'
+  bar.querySelector('button').addEventListener('click', hardReload)
+  document.body.appendChild(bar)
+}
 
 router.onError((err, to) => {
   const msg = String((err && err.message) || err)
   if (CHUNK_FAIL.test(msg)) {
     const last = Number(sessionStorage.getItem(RELOAD_KEY) || 0)
-    if (Date.now() - last > 15000) {
+    if (Date.now() - last > RELOAD_WINDOW) {
       sessionStorage.setItem(RELOAD_KEY, String(Date.now()))
       // 失败时 hash 已经切到目标路由，重载后直接落在目标页
-      window.location.reload()
+      hardReload()
       return
     }
-    ElMessage.error('页面资源加载失败，可能是系统刚更新过，请按 Ctrl+F5 强制刷新')
+    showReloadBanner()
     return
   }
   ElMessage.error('页面打开失败：' + msg)

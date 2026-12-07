@@ -99,6 +99,11 @@ npm run build          # 产物在 dist/
 
 把 `dist/` 交给 Nginx 托管，并把 `/api/` 反代到后端。可直接用 `deploy/nginx.conf`。
 
+两个必须注意的点，否则用户会在发版后看到「页面资源加载失败」：
+
+- **`index.html` 不能缓存**：它决定入口文件名，一旦被浏览器缓存，旧标签页会一直去拉已经删掉的旧分包。`deploy/nginx.conf` 里已经给 `index.html` 配了 `no-store`，自建配置要照抄。
+- **发版时不要删旧 `assets/`**：`rsync --delete` 会连上一版的 hash 文件一起清掉，正开着页面的用户点菜单就是 404。用 `rsync -a --exclude=assets --delete`，`assets` 单独同步且不带 `--delete`；积累的文件过 30 天再清理。
+
 ---
 
 ## 四、方式三：Docker Compose
