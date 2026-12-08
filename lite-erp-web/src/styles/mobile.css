@@ -1,0 +1,264 @@
+/* 移动端共用样式：只给 /m 下的页面用，避免和后台表格布局互相影响 */
+.mobile-shell {
+  width: 100%;
+  max-width: 560px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  background: #f4f6fa;
+  color: #1f2937;
+  font-variant-numeric: tabular-nums;
+}
+
+.mobile-main {
+  min-height: 100dvh;
+  padding: 16px 14px calc(78px + env(safe-area-inset-bottom));
+}
+
+.m-page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.m-page-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.m-page-sub {
+  margin-top: 3px;
+  color: #8a94a6;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.m-card {
+  margin-bottom: 10px;
+  padding: 13px 14px;
+  background: #fff;
+  border: 1px solid #edf0f5;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.04);
+}
+
+.m-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.m-name {
+  min-width: 0;
+  overflow: hidden;
+  color: #1f2937;
+  font-size: 15px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.m-qty {
+  color: #2f6df6;
+  font-size: 18px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.m-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 5px;
+  color: #8a94a6;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.m-meta > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.m-section {
+  margin-top: 16px;
+}
+
+.m-section-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.m-search {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.m-search .el-input {
+  flex: 1;
+}
+
+.m-hint {
+  margin: 8px 2px 12px;
+  color: #8a94a6;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.m-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed #eef1f6;
+}
+
+.m-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: #fff;
+  color: #2f6df6;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.m-btn.primary {
+  background: #2f6df6;
+  color: #fff;
+}
+
+.m-btn.danger {
+  background: #fef0f0;
+  color: #d94a4a;
+}
+
+.m-btn.block {
+  width: 100%;
+}
+
+.m-btn:disabled {
+  background: #eef1f6;
+  color: #a5adbb;
+  cursor: not-allowed;
+}
+
+.m-empty {
+  padding: 36px 12px;
+  color: #9aa3b2;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.m-warn {
+  color: #d99024;
+  font-weight: 650;
+}
+
+.m-danger {
+  color: #d94a4a;
+  font-weight: 650;
+}
+
+.m-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #eef4ff;
+  color: #2f6df6;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.m-chip.warn {
+  background: #fff7e8;
+  color: #d99024;
+}
+
+.m-chip.danger {
+  background: #fef0f0;
+  color: #d94a4a;
+}
+
+.m-detail-sheet {
+  position: fixed;
+  z-index: 2100;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  max-width: 560px;
+  max-height: 82dvh;
+  margin: 0 auto;
+  padding: 16px 14px calc(18px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  background: #fff;
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 -10px 40px rgba(16, 24, 40, 0.18);
+}
+
+.m-sheet-mask {
+  position: fixed;
+  z-index: 2050;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.42);
+}
+
+.m-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.m-sheet-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.m-check-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 0;
+  border-bottom: 1px dashed #eef1f6;
+}
+
+.m-check-row input {
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  accent-color: #2f6df6;
+}
+
+.m-check-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.m-check-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
