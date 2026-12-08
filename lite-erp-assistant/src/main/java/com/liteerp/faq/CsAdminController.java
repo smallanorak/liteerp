@@ -2,6 +2,8 @@ package com.liteerp.faq;
 
 import com.liteerp.common.api.Result;
 import com.liteerp.common.context.TenantContext;
+import com.liteerp.common.exception.BizException;
+import com.liteerp.common.exception.ErrorCode;
 import com.liteerp.framework.audit.AuditLog;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -24,6 +26,9 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 
 /**
  * 智能客服的管理接口：通道围栏 + 敏感词。
@@ -43,12 +48,14 @@ public class CsAdminController {
     private final CsFenceService fenceService;
     private final CsSensitiveWordService wordService;
     private final FaqGuardProperties guardProperties;
+    private final CsOpenApiKeyService keyService;
 
     public CsAdminController(CsFenceService fenceService, CsSensitiveWordService wordService,
-                             FaqGuardProperties guardProperties) {
+                             FaqGuardProperties guardProperties, CsOpenApiKeyService keyService) {
         this.fenceService = fenceService;
         this.wordService = wordService;
         this.guardProperties = guardProperties;
+        this.keyService = keyService;
     }
 
     // ==================== 通道围栏 ====================
@@ -136,6 +143,59 @@ public class CsAdminController {
         item.put("action", action);
         item.put("source", source);
         return item;
+    }
+
+    // ==================== 对外接入凭据 ====================
+
+    @Operation(summary = "对外接入凭据列表", description = "只显示前缀，完整密钥只在新建/轮换时出现一次")
+    @GetMapping("/openapi-keys")
+    public Result<List<KeyView>> openapiKeys() {
+        List<KeyView> result = new ArrayList<>();
+        for (CsOpenApiClient client : keyService.list(TenantContext.getTenantId())) {
+            result.add(KeyView.of(client));
+        }
+        return Result.ok(result);
+    }
+
+    @Operation(summary = "新建对外接入凭据", description = "响应里的 plainKey 只返回这一次，刷新后不可再取")
+    @PostMapping("/openapi-keys")
+    @AuditLog(module = "客服", action = "新建对外接入凭据")
+    public Result<KeyIssuedView> createOpenapiKey(@Valid @RequestBody KeyRequest request) {
+        CsOpenApiKeyService.Issued issued = keyService.create(TenantContext.getTenantId(), request.name().trim(),
+                parseExpires(request.expiresAt()), TenantContext.getUserId());
+        return Result.ok(KeyIssuedView.of(issued));
+    }
+
+    @Operation(summary = "轮换对外接入凭据", description = "旧密钥立即失效；同样只返回一次新明文")
+    @PostMapping("/openapi-keys/{id}/rotate")
+    @AuditLog(module = "客服", action = "轮换对外接入凭据")
+    public Result<KeyIssuedView> rotateOpenapiKey(@PathVariable Long id) {
+        CsOpenApiKeyService.Issued issued = keyService.rotate(TenantContext.getTenantId(), id,
+                TenantContext.getUserId());
+        return Result.ok(KeyIssuedView.of(issued));
+    }
+
+    @Operation(summary = "吊销对外接入凭据")
+    @DeleteMapping("/openapi-keys/{id}")
+    @AuditLog(module = "客服", action = "吊销对外接入凭据")
+    public Result<Void> deleteOpenapiKey(@PathVariable Long id) {
+        keyService.delete(TenantContext.getTenantId(), id);
+        return Result.ok();
+    }
+
+    /** 支持前端日期控件常见的空格格式，也兼容 ISO 的 T 分隔。 */
+    private static LocalDateTime parseExpires(String text) {
+        if (text == null || text.isBlank()) {
+            return null;
+        }
+        String value = text.trim();
+        try {
+            return value.contains("T")
+                    ? LocalDateTime.parse(value)
+                    : LocalDateTime.parse(value, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        } catch (DateTimeParseException ex) {
+            throw BizException.of(ErrorCode.PARAM_ERROR, "有效期格式应为 yyyy-MM-dd HH:mm:ss");
+        }
     }
 
     // ==================== DTO ====================
@@ -234,5 +294,35 @@ public class CsAdminController {
     public record CheckRequest(@NotBlank(message = "文本不能为空")
                                @Size(max = 500, message = "文本不能超过 500 字") String text,
                                String channel) {
+    }
+
+    /** 对外接入凭据视图。 */
+    public record KeyView(Long id, String name, String keyPrefix, boolean enabled, String expiresAt,
+                          String lastUsedAt, String createdAt) {
+
+        static KeyView of(CsOpenApiClient client) {
+            return new KeyView(client.id(), client.name(), client.keyPrefix(), client.enabled(),
+                    text(client.expiresAt()), text(client.lastUsedAt()), text(client.createdAt()));
+        }
+
+        private static String text(LocalDateTime value) {
+            return value == null ? null : value.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        }
+    }
+
+    /** 新建/轮换结果：plainKey 只出现这一次。 */
+    public record KeyIssuedView(Long id, String name, String keyPrefix, String plainKey, String expiresAt) {
+
+        static KeyIssuedView of(CsOpenApiKeyService.Issued issued) {
+            CsOpenApiClient client = issued.client();
+            return new KeyIssuedView(client.id(), client.name(), client.keyPrefix(), issued.plainKey(),
+                    KeyView.text(client.expiresAt()));
+        }
+    }
+
+    /** 新建凭据请求。 */
+    public record KeyRequest(@NotBlank(message = "名称不能为空")
+                             @Size(max = 64, message = "名称不能超过 64 字") String name,
+                             String expiresAt) {
     }
 }

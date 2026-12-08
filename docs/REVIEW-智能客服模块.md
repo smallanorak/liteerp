@@ -109,3 +109,15 @@
 验证：`spotless:apply` + 全量 `mvn -o test`（助手 56 例、服务端 52 例）通过；`npm run build` 通过；临时 H2 冷启动到 v26，运行期覆盖上述用例。
 
 仍未做（保持声明）：MASK 脱敏、额度多实例共享、OPENAPI 令牌、前端 ESLint。配额计数仍是单机内存；`decide(question)` 旧重载不带通道，仅控制器链路带通道。
+
+## 七、第四批：方案全部落地（2026-12-08）
+
+按《智能客服后续设计方案》落完三批，仍保持单模块、无 Redis、最小改动。
+
+| 批次 | 落地内容 | 验证 |
+| --- | --- | --- |
+| MASK + ESLint | `MASK` 动作、同步/本地/流式替换、前端动作与文案；flat config + `npm run lint` | 助手 64 例通过；`npm run lint` 0 error / 22 warning；`npm run build` 通过 |
+| OPENAPI 凭据 | V27、密钥哈希存储、`X-CS-Key`、`/api/cs/openapi/ask`、管理接口与前端「对外接入」页签 | H2 实测新建/轮换/吊销、无效密钥 401、旧密钥轮换后 401 |
+| 多实例日额度 | V28、`CsQuotaStore`（memory/jdbc）、`CsSubject` 区分用户与凭据、门禁改造 | H2 实测 `OPENAPI` 主体日额度 3 次到顶、第 4 次返回 `FENCE_USER_DAILY`；库中 `used=3` |
+
+补充说明：V28 列名用 `quota_day`，因为 `day` 在 H2/MySQL 是保留字；OPENAPI 鉴权放在控制器内完成，不新增 Servlet Filter，白名单只放 `/api/cs/openapi/**`。

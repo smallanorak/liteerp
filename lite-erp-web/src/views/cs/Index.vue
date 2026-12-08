@@ -198,8 +198,44 @@
           </el-table-column>
         </el-table>
         <p class="muted" style="margin-top: 10px">
-          对外 OpenAPI 通道本期只保留围栏位，接口令牌下批再做；把这里的"开放"关掉不会影响站内使用。
+          对外 OpenAPI 通道默认关闭；要开放时先在这里把「开放」打开，再到「对外接入」页签签发凭据。
+          凭据只代表租户允许这个集成进来，进来之后仍走同一套围栏、敏感词、话术与额度。
         </p>
+      </el-tab-pane>
+
+      <!-- ==================== 对外接入 ==================== -->
+      <el-tab-pane label="对外接入" name="openapi">
+        <p class="muted" style="margin-top: 0">
+          第三方系统用请求头 <b>X-CS-Key</b> 调 <b>POST /api/cs/openapi/ask</b>，请求体与站内一致
+          （question / topK / sessionId）。密钥只在新建或轮换时显示一次，库里只存哈希，丢了只能轮换。
+          该通道的启停、时段、频次在「通道围栏」里配置。
+        </p>
+        <div class="toolbar">
+          <el-button type="primary" :disabled="!can('cs:setting')" @click="openKey(null)">新建凭据</el-button>
+          <span class="spacer" />
+          <span class="muted">当前额度存储：{{ status.quotaStore === 'jdbc' ? '数据库（多实例共享）' : '内存（单实例）' }}</span>
+        </div>
+        <el-table :data="keys" border size="small" empty-text="还没有对外接入凭据">
+          <el-table-column prop="name" label="名称" min-width="160" />
+          <el-table-column prop="keyPrefix" label="密钥前缀" width="140" />
+          <el-table-column label="状态" width="90" align="center">
+            <template #default="{ row }">
+              <el-tag size="small" :type="row.enabled ? 'success' : 'info'">{{ row.enabled ? '启用' : '停用' }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="有效期" width="170">
+            <template #default="{ row }">{{ row.expiresAt || '长期有效' }}</template>
+          </el-table-column>
+          <el-table-column label="最后使用" width="170">
+            <template #default="{ row }">{{ row.lastUsedAt || '未使用' }}</template>
+          </el-table-column>
+          <el-table-column label="操作" width="170" align="center">
+            <template #default="{ row }">
+              <el-button link type="primary" :disabled="!can('cs:setting')" @click="rotateKey(row)">轮换</el-button>
+              <el-button link type="danger" :disabled="!can('cs:setting')" @click="removeKey(row)">吊销</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
       </el-tab-pane>
     </el-tabs>
 
@@ -371,6 +407,44 @@
         <el-button type="primary" :loading="fenceSaving" @click="saveFence">保存</el-button>
       </template>
     </el-dialog>
+
+    <!-- 对外接入：新建凭据 -->
+    <el-dialog v-model="keyVisible" title="新建对外接入凭据" width="520px">
+      <el-form label-width="96px">
+        <el-form-item label="名称">
+          <el-input v-model="keyForm.name" placeholder="如：客服机器人、官网在线咨询" />
+        </el-form-item>
+        <el-form-item label="有效期">
+          <el-date-picker
+            v-model="keyForm.expiresAt"
+            type="datetime"
+            value-format="YYYY-MM-DD HH:mm:ss"
+            placeholder="留空表示长期有效"
+            style="width: 100%"
+          />
+        </el-form-item>
+      </el-form>
+      <p class="muted">创建后会显示一次完整密钥，关掉弹窗就再也看不到。</p>
+      <template #footer>
+        <el-button @click="keyVisible = false">取消</el-button>
+        <el-button type="primary" :loading="keySaving" @click="saveKey">创建</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 对外接入：一次性明文 -->
+    <el-dialog v-model="keyIssuedVisible" title="请立即复制密钥" width="560px">
+      <p class="muted" style="margin-top: 0">
+        这是完整密钥的唯一一次显示。关闭后只能看到前缀，丢失请回列表轮换。
+      </p>
+      <el-input :model-value="issuedKey" readonly>
+        <template #append>
+          <el-button @click="copyIssuedKey">复制</el-button>
+        </template>
+      </el-input>
+      <template #footer>
+        <el-button type="primary" @click="keyIssuedVisible = false">我已保存</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -438,8 +512,16 @@ const fenceForm = reactive({
   fenceReply: ''
 })
 
+// ---------- 对外接入 ----------
+const keys = ref([])
+const keyVisible = ref(false)
+const keySaving = ref(false)
+const keyForm = reactive({ name: '', expiresAt: '' })
+const keyIssuedVisible = ref(false)
+const issuedKey = ref('')
+
 async function load() {
-  await Promise.all([loadFaq(), loadPhrases(), loadWords(), loadFences(), loadStatus()])
+  await Promise.all([loadFaq(), loadPhrases(), loadWords(), loadFences(), loadStatus(), loadKeys()])
 }
 
 async function loadStatus() {
@@ -683,6 +765,70 @@ async function saveFence() {
     ElMessage.success('围栏已保存，下一个请求生效')
   } finally {
     fenceSaving.value = false
+  }
+}
+
+async function loadKeys() {
+  try {
+    keys.value = (await csApi.openapiKeys()) || []
+  } catch (e) {
+    keys.value = []
+  }
+}
+
+function openKey() {
+  Object.assign(keyForm, { name: '', expiresAt: '' })
+  keyVisible.value = true
+}
+
+async function saveKey() {
+  if (!keyForm.name.trim()) {
+    ElMessage.warning('先给这把凭据起个名字')
+    return
+  }
+  keySaving.value = true
+  try {
+    const issued = await csApi.createOpenapiKey({
+      name: keyForm.name.trim(),
+      expiresAt: keyForm.expiresAt || ''
+    })
+    keyVisible.value = false
+    showIssued(issued.plainKey)
+    await loadKeys()
+  } finally {
+    keySaving.value = false
+  }
+}
+
+async function rotateKey(row) {
+  await ElMessageBox.confirm(
+    `轮换「${row.name}」的密钥？旧密钥会立即失效，调用方需要换新密钥。`,
+    '提示',
+    { type: 'warning' }
+  )
+  const issued = await csApi.rotateOpenapiKey(row.id)
+  showIssued(issued.plainKey)
+  await loadKeys()
+}
+
+async function removeKey(row) {
+  await ElMessageBox.confirm(`吊销「${row.name}」？调用方会立刻无法再问。`, '提示', { type: 'warning' })
+  await csApi.removeOpenapiKey(row.id)
+  await loadKeys()
+  ElMessage.success('已吊销')
+}
+
+function showIssued(plainKey) {
+  issuedKey.value = plainKey
+  keyIssuedVisible.value = true
+}
+
+async function copyIssuedKey() {
+  try {
+    await navigator.clipboard.writeText(issuedKey.value)
+    ElMessage.success('已复制')
+  } catch (e) {
+    ElMessage.warning('浏览器不允许自动复制，请手动选中复制')
   }
 }
 

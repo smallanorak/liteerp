@@ -118,6 +118,7 @@ public class FaqController {
         data.put("fenceReason", gate.reason());
         data.put("fenceReply", gate.reply());
         data.put("remainingToday", gate.remainingToday());
+        data.put("quotaStore", gateService.quotaStoreName());
         data.put("allowRemote", gate.fence().allowRemote());
         data.put("allowStream", gate.fence().allowStream());
         data.put("allowFeedback", gate.fence().allowFeedback());

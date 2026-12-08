@@ -83,9 +83,9 @@ LITEERP_FAQ_APP_SECRET=<对应的 appSecret>
 
 平台侧 `AskRequest` 只有 `question / topK / sessionId`，没有通道概念，管理面接口又走门户会话鉴权——ERP 不持有平台账号。所以**围栏、敏感词、话术全部在 ERP 本地判定**，平台只做召回、生成与自身词表的二次过滤。
 
-- **通道**：`WEB_WIDGET`（站内悬浮窗）、`MOBILE_WEB`（移动端）、`OPENAPI`（对外接口，默认关闭，令牌下批做）。
-- **准入顺序**：通道开启 → 登录 → 角色 → 服务时段 → 输入敏感词 → 个人频次（分钟 / 日）→ 会话轮次 → 本地话术 → 缓存 → 熔断 → 远程额度 → 远程 → 输出复检。任一步拒答即短路，**不发远程、不消耗平台额度**；被敏感词拦下的提问**不扣个人次数**，用户打错字不算一次咨询。
-- **敏感词动作**：`BLOCK` 拒答并给自定义话术；`WARN` 只记录不拦人；`ALLOW` 显式豁免（优先级最高，连内置词表一起跳过）。`MASK`（脱敏替换）本批未做。
+- **通道**：`WEB_WIDGET`（站内悬浮窗）、`MOBILE_WEB`（移动端）、`OPENAPI`（对外接口，默认关闭，凭据在「智能客服 → 对外接入」签发）。
+- **准入顺序**：通道开启 → 登录（OpenAPI 为凭据校验）→ 角色 → 服务时段 → 输入敏感词 → 个人频次（分钟 / 日）→ 会话轮次 → 本地话术 → 缓存 → 熔断 → 远程额度 → 远程 → 输出复检。任一步拒答即短路，**不发远程、不消耗平台额度**；被敏感词拦下的提问**不扣个人次数**，用户打错字不算一次咨询。
+- **敏感词动作**：`BLOCK` 拒答并给自定义话术；`WARN` 只记录不拦人；`ALLOW` 显式豁免（优先级最高，连内置词表一起跳过）；`MASK` 把命中片段替换为 `***` 后继续作答，同步与流式都支持（流式按句/160 字切块，保留回看窗口防跨块漏词）。
 - **落库**：`sys_cs_channel_fence`（每租户每通道一行，缺行按出厂值惰性补齐）、`sys_cs_sensitive_word`（只存租户自定义词，内置词在代码里）；`sys_faq_phrase` 的 `category` 用于列表分组，`channel_scope` 决定话术在哪个通道命中（空=全通道）。
 - **管理接口**（需权限码 `cs:setting`，仅管理员默认持有）：
 
@@ -99,6 +99,30 @@ LITEERP_FAQ_APP_SECRET=<对应的 appSecret>
 | `POST /api/cs/admin/sensitive-words/check` | 发版前自测：全量返回命中的词、动作与来源（TENANT / BUILTIN），不改配置 |
 
 出厂值：站内与移动端开放、必须登录、不限角色、7×24、每人每分钟 20 次、每天 300 次、单会话不限轮次；OpenAPI 默认关闭。围栏关掉时前端连悬浮窗入口都不显示，避免用户点了没反应。
+
+### 2.4.1 对外接入（OpenAPI）
+
+凭据表 `sys_cs_openapi_client`：明文只在新建/轮换响应里出现一次，库里只存 SHA-256，列表只展示前 11 位前缀。第三方调用：
+
+```bash
+curl -X POST http://<erp-host>/api/cs/openapi/ask \
+  -H "Content-Type: application/json" \
+  -H "X-CS-Key: cs_xxxxxxxx_yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy" \
+  -d '{"question":"如何创建采购订单？","sessionId":"ext-001"}'
+```
+
+- 只提供同步问答，不支持流式；鉴权失败返回 HTTP 401。
+- 通过鉴权后写入租户上下文，后续仍走围栏、敏感词、话术、日额度与熔断；额度主体是 `OPENAPI:<凭据 id>`，不和登录用户共用。
+- 凭据默认长期有效，可在新建时指定到期时间；轮换后旧密钥立即失效，吊销为软删。
+
+| 管理接口 | 用途 |
+| --- | --- |
+| `GET /api/cs/admin/openapi-keys` | 凭据列表，只返回前缀与使用情况 |
+| `POST /api/cs/admin/openapi-keys` | 新建，响应含一次性明文 `plainKey` |
+| `POST /api/cs/admin/openapi-keys/{id}/rotate` | 轮换，旧密钥立即失效 |
+| `DELETE /api/cs/admin/openapi-keys/{id}` | 吊销 |
+
+日额度默认内存计数；多实例部署时设 `liteerp.cs.quota.store=jdbc`，改用 `sys_cs_quota_day` 共享，扣减由带 `used < limit` 条件的 UPDATE 原子完成。分钟窗口与会话轮次仍为进程内近似限流。
 
 ## 3. 前端
 

@@ -3,11 +3,13 @@ package com.liteerp.faq;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
  * FAQ 接入装配。
@@ -34,6 +36,27 @@ public class FaqAutoConfiguration {
     public FaqGuard faqGuard(FaqGuardProperties properties, CsSensitiveWordService sensitiveWords) {
         // 词表 = 内置词（properties）+ 租户自定义词（数据库）；这里把数据库那一层接进来
         return new FaqGuard(properties, sensitiveWords);
+    }
+
+    /**
+     * 日额度存储：默认内存，单实例够用。
+     *
+     * <p>多实例部署时配 {@code liteerp.cs.quota.store=jdbc}，各实例共用
+     * {@code sys_cs_quota_day}。选 jdbc 但容器里没有 JdbcTemplate（比如裁剪过依赖的
+     * 集成测试），退回内存并打 WARN，不因为一个可选存储把启动打挂。</p>
+     */
+    @Bean
+    public CsQuotaStore csQuotaStore(ObjectProvider<JdbcTemplate> jdbcTemplate,
+                                     @Value("${liteerp.cs.quota.store:memory}") String store) {
+        if ("jdbc".equalsIgnoreCase(store == null ? "" : store.trim())) {
+            JdbcTemplate template = jdbcTemplate.getIfAvailable();
+            if (template != null) {
+                log.info("智能客服日额度存储：jdbc（多实例共享）");
+                return new JdbcCsQuotaStore(template);
+            }
+            log.warn("liteerp.cs.quota.store=jdbc 但当前上下文没有 JdbcTemplate，退回内存计数");
+        }
+        return new MemoryCsQuotaStore();
     }
 
     /**

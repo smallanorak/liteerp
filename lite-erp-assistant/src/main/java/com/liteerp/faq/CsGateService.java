@@ -1,14 +1,11 @@
 package com.liteerp.faq;
 
 import com.liteerp.common.context.TenantContext;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -24,13 +21,12 @@ import java.util.concurrent.ConcurrentHashMap;
  * 再判每分钟 → 每天 → 会话轮次并计数。中间夹着敏感词与本地话术：被词拦下的提问
  * 不扣次数，但通道关闭时也不会先跑去判词。每一条都短路，命中即返回固定话术。</p>
  *
- * <p>计数在单机内存里：当前是单实例部署，够用。多实例时分钟级与日级额度都要换共享计数，
- * 这一点在部署文档里标注，不在本批实现——做一个"看着能限其实限不住"的分布式限流更危险。</p>
+ * <p>日额度走 {@link CsQuotaStore}：默认内存，单实例够用；配 {@code liteerp.cs.quota.store=jdbc}
+ * 后多实例共用数据库计数。分钟窗口与会话轮次仍是进程内——它们只用来削峰，
+ * 不需要跨实例精确。主体由 {@link CsSubject} 区分：登录用户与对外凭据各算各的额度。</p>
  */
 @Service
 public class CsGateService {
-
-    private static final Logger log = LoggerFactory.getLogger(CsGateService.class);
 
     /** 命中原因；前端按这个决定是提示、禁用输入还是隐藏入口。 */
     public static final String REASON_OK = "OK";
@@ -67,15 +63,15 @@ public class CsGateService {
     }
 
     private final CsFenceService fenceService;
-    /** 每分钟窗口：tenant:user → 最近一分钟的放行时间戳。 */
+    private final CsQuotaStore quotaStore;
+    /** 每分钟窗口：tenant:subject → 最近一分钟的放行时间戳。 */
     private final Map<String, Deque<Long>> minuteWindows = new ConcurrentHashMap<>();
-    /** 每日计数：tenant:user:yyyy-MM-dd → 次数。 */
-    private final Map<String, Integer> dayCounters = new ConcurrentHashMap<>();
     /** 会话轮次：tenant:sessionId → 轮次。 */
     private final Map<String, Integer> sessionRounds = new ConcurrentHashMap<>();
 
-    public CsGateService(CsFenceService fenceService) {
+    public CsGateService(CsFenceService fenceService, CsQuotaStore quotaStore) {
         this.fenceService = fenceService;
+        this.quotaStore = quotaStore;
     }
 
     /** 准入判定分三步，调用方按顺序用：先看通道能不能进，再看话术拦不拦，最后才扣额度。 */
@@ -113,6 +109,11 @@ public class CsGateService {
         return evaluate(channel, null, Mode.INSPECT);
     }
 
+    /** 当前额度存储名，状态接口展示用。 */
+    public String quotaStoreName() {
+        return quotaStore.name();
+    }
+
     private Result evaluate(String channel, String sessionId, Mode mode) {
         long tenantId = tenantId();
         String key = channel == null || channel.isBlank()
@@ -123,8 +124,8 @@ public class CsGateService {
             return Result.deny(REASON_CHANNEL_OFF, fence.fenceReply(), fence, key);
         }
 
-        Long userId = TenantContext.getUserId();
-        if (fence.requireLogin() && userId == null) {
+        CsSubject subject = currentSubject();
+        if (fence.requireLogin() && subject == null) {
             return Result.deny(REASON_UNAUTHENTICATED, "请先登录后再使用智能客服。", fence, key);
         }
 
@@ -143,16 +144,18 @@ public class CsGateService {
             return Result.allow(fence, key, -1);
         }
 
-        long user = userId == null ? 0L : userId;
+        // 走到这里 subject 一定不为 null：requireLogin=false 且未登录时用匿名 USER:0，
+        // 对外 OpenAPI 由控制器先校验凭据并设置主体
+        CsSubject effective = subject == null ? CsSubject.user(0L) : subject;
+        String subjectKey = tenantId + ":" + effective.key();
         int limitPerDay = fence.userPerDay();
-        int used = limitPerDay > 0 ? currentDayCount(tenantId, user) : 0;
+        int used = limitPerDay > 0 ? quotaStore.usedToday(tenantId, effective) : 0;
 
         int limitPerMinute = fence.userPerMinute();
         if (limitPerMinute > 0) {
-            // 探测与消耗分开：状态接口不能因为"看一眼"就占掉一格额度
             boolean over = mode == Mode.CONSUME
-                    ? !acquireMinute(tenantId + ":" + user, limitPerMinute)
-                    : minuteWindowFull(tenantId + ":" + user, limitPerMinute);
+                    ? !acquireMinute(subjectKey, limitPerMinute)
+                    : minuteWindowFull(subjectKey, limitPerMinute);
             if (over) {
                 // 被分钟限额挡住时当前这次没扣日额度，剩余次数要如实报给前端
                 int left = limitPerDay > 0 ? Math.max(0, limitPerDay - used) : -1;
@@ -161,44 +164,57 @@ public class CsGateService {
             }
         }
 
-        if (limitPerDay > 0 && used >= limitPerDay) {
-            return Result.deny(REASON_USER_DAILY, "今天的提问次数用完了，明天再来。急事可以走「意见反馈」。",
-                    fence, key, 0);
-        }
-        int remaining = limitPerDay > 0 ? Math.max(0, limitPerDay - used - (mode == Mode.CONSUME ? 1 : 0)) : -1;
-
         int maxRounds = fence.maxRounds();
         if (mode == Mode.CONSUME && maxRounds > 0 && sessionId != null && !sessionId.isBlank()
                 && sessionRounds.getOrDefault(tenantId + ":" + sessionId, 0) >= maxRounds) {
+            int left = limitPerDay > 0 ? Math.max(0, limitPerDay - used) : -1;
             return Result.deny(REASON_SESSION_ROUNDS,
-                    "这轮对话已经够长了，开个新会话继续问吧。", fence, key);
+                    "这轮对话已经够长了，开个新会话继续问吧。", fence, key, left);
         }
 
-        if (mode != Mode.CONSUME) {
-            return Result.allow(fence, key, remaining);
+        if (mode == Mode.CONSUME && limitPerDay > 0) {
+            if (!quotaStore.tryConsume(tenantId, effective, limitPerDay)) {
+                return Result.deny(REASON_USER_DAILY, "今天的提问次数用完了，明天再来。急事可以走「意见反馈」。",
+                        fence, key, 0);
+            }
+            used++;
         }
-        // 到这一步才计数：前面的话术拦截、敏感词拒答都不该消耗用户次数
-        if (limitPerDay > 0) {
-            increaseDayCount(tenantId, user);
-        }
-        if (maxRounds > 0 && sessionId != null && !sessionId.isBlank()) {
+
+        if (mode == Mode.CONSUME && maxRounds > 0 && sessionId != null && !sessionId.isBlank()) {
             if (sessionRounds.size() > 5000) {
                 // 会话 id 由前端生成，不清理会随浏览器数量无限长；这里只做粗粒度兜底
                 sessionRounds.clear();
             }
             sessionRounds.merge(tenantId + ":" + sessionId, 1, Integer::sum);
         }
+
+        int remaining = limitPerDay > 0 ? Math.max(0, limitPerDay - used) : -1;
         return Result.allow(fence, key, remaining);
     }
 
     /** 配置变更或测试用：清空所有计数。 */
     public void clearCounters() {
         minuteWindows.clear();
-        dayCounters.clear();
         sessionRounds.clear();
+        quotaStore.clear();
     }
 
     // ==================== 内部 ====================
+
+    /**
+     * 当前主体：对外凭据优先（控制器校验后放在 ThreadLocal），其次登录用户。
+     *
+     * <p>没有登录用户时返回 null，由围栏的 requireLogin 决定放不放行；
+     * requireLogin=false 的匿名访问在计数处落到 USER:0。</p>
+     */
+    private static CsSubject currentSubject() {
+        CsSubject external = CsSubjectContext.get();
+        if (external != null) {
+            return external;
+        }
+        Long userId = TenantContext.getUserId();
+        return userId == null ? null : CsSubject.user(userId);
+    }
 
     private boolean acquireMinute(String key, int limit) {
         long now = System.currentTimeMillis();
@@ -238,25 +254,6 @@ public class CsGateService {
             }
             return window.size() >= limit;
         }
-    }
-
-    private int currentDayCount(long tenantId, long userId) {
-        String day = LocalDate.now().toString();
-        evictStaleDays(day);
-        return dayCounters.getOrDefault(tenantId + ":" + userId + ":" + day, 0);
-    }
-
-    private void increaseDayCount(long tenantId, long userId) {
-        String day = LocalDate.now().toString();
-        dayCounters.merge(tenantId + ":" + userId + ":" + day, 1, Integer::sum);
-    }
-
-    /** 跨天后清掉昨天的键，避免长期运行把内存耗在这些计数器上。 */
-    private void evictStaleDays(String today) {
-        if (dayCounters.size() < 2000) {
-            return;
-        }
-        dayCounters.keySet().removeIf(key -> !key.endsWith(":" + today));
     }
 
     private static List<String> currentRoles() {

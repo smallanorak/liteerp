@@ -216,7 +216,11 @@ export const csApi = {
   words: (params) => request.get('/cs/admin/sensitive-words', { params }),
   saveWord: (data) => request.post('/cs/admin/sensitive-words', data),
   removeWord: (id) => request.delete(`/cs/admin/sensitive-words/${id}`),
-  checkText: (data) => request.post('/cs/admin/sensitive-words/check', data)
+  checkText: (data) => request.post('/cs/admin/sensitive-words/check', data),
+  openapiKeys: () => request.get('/cs/admin/openapi-keys'),
+  createOpenapiKey: (data) => request.post('/cs/admin/openapi-keys', data),
+  rotateOpenapiKey: (id) => request.post(`/cs/admin/openapi-keys/${id}/rotate`),
+  removeOpenapiKey: (id) => request.delete(`/cs/admin/openapi-keys/${id}`)
 }
 
 export const tenantApi = {

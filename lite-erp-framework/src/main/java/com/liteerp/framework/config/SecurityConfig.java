@@ -35,6 +35,8 @@ public class SecurityConfig {
     private static final String[] WHITE_LIST = {
             "/api/auth/login",
             "/api/public/**",
+            // 对外接入：凭据在控制器内校验，不能先被 JWT 过滤器 401 掉
+            "/api/cs/openapi/**",
             "/doc.html",
             "/webjars/**",
             "/v3/api-docs/**",
@@ -107,7 +109,7 @@ public class SecurityConfig {
         cfg.setAllowedOriginPatterns(Arrays.asList(allowedOrigins.split(",")));
         cfg.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
         // 不放开全部请求头：收敛到前端实际用到的几个，避免配合凭据把任意头反射回浏览器
-        cfg.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept"));
+        cfg.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "X-CS-Key"));
         cfg.setAllowCredentials(true);
         cfg.setMaxAge(3600L);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
