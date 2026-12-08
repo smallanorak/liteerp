@@ -161,6 +161,21 @@ async function save() {
 
 onMounted(load)
 
+async function load() {
+  const data = await settingApi.all()
+  Object.assign(form, data)
+  try {
+    plugins.value = await settingApi.plugins()
+  } catch (e) {
+    ElMessage.error('插件列表加载失败：' + (e?.message || e))
+  }
+  try {
+    latestBackup.value = await systemApi.backupLatest()
+  } catch {
+    latestBackup.value = null
+  }
+}
+
 async function previewDigest() {
   previewing.value = true
   try {

@@ -86,4 +86,15 @@ class CsSensitiveWordServiceTest {
         assertThat(hits.get(0).blocked()).isTrue();
         assertThat(hits.get(1).action()).isEqualTo(CsSensitiveWord.ACT_WARN);
     }
+
+    @Test
+    void 脱敏命中按词长倒序_避免短词先替换() {
+        CsSensitiveWord shortWord = new CsSensitiveWord(1L, "价格", "价格", CsSensitiveWord.CAT_SENSITIVE,
+                CsSensitiveWord.ACT_MASK, CsSensitiveWord.SCOPE_BOTH, "", null, true, "TENANT");
+        CsSensitiveWord longWord = new CsSensitiveWord(2L, "内部价格", "内部价格", CsSensitiveWord.CAT_SENSITIVE,
+                CsSensitiveWord.ACT_MASK, CsSensitiveWord.SCOPE_BOTH, "", null, true, "TENANT");
+        var hits = CsSensitiveWordService.maskIn(List.of(shortWord, longWord), "内部价格是多少", null);
+        assertThat(hits).hasSize(2);
+        assertThat(hits.get(0).word()).isEqualTo("内部价格");
+    }
 }

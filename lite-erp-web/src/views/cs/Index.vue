@@ -104,7 +104,7 @@
       <el-tab-pane label="敏感词" name="words">
         <p class="muted" style="margin-top: 0">
           动作含义：<b>BLOCK</b> 命中即拒答；<b>ALLOW</b> 显式豁免（连内置词一起跳过）；
-          <b>WARN</b> 只记录不拦人，用来先观察一段时间。
+          <b>MASK</b> 把命中片段替换为 <b>***</b> 后继续作答；<b>WARN</b> 只记录不拦人。
           内置词在代码里兜底，这里只维护租户自己的增补与豁免。
         </p>
         <div class="toolbar">
@@ -127,9 +127,9 @@
               <el-tag size="small" effect="plain">{{ categoryText(row.category) }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="动作" width="100">
+          <el-table-column label="动作" width="110">
             <template #default="{ row }">
-              <el-tag size="small" :type="actionType(row.action)">{{ row.action }}</el-tag>
+              <el-tag size="small" :type="actionType(row.action)">{{ actionText(row.action) }}</el-tag>
             </template>
           </el-table-column>
           <el-table-column label="范围" width="90">
@@ -254,6 +254,7 @@
         <el-form-item label="动作">
           <el-radio-group v-model="wordForm.action">
             <el-radio-button value="BLOCK">拦截</el-radio-button>
+            <el-radio-button value="MASK">脱敏</el-radio-button>
             <el-radio-button value="WARN">仅记录</el-radio-button>
             <el-radio-button value="ALLOW">豁免</el-radio-button>
           </el-radio-group>
@@ -273,7 +274,13 @@
           </el-select>
         </el-form-item>
         <el-form-item label="命中话术">
-          <el-input v-model="wordForm.reply" type="textarea" :rows="2" placeholder="留空按类别取默认话术" />
+          <el-input
+            v-model="wordForm.reply"
+            type="textarea"
+            :rows="2"
+            :placeholder="wordForm.action === 'MASK' ? '脱敏动作固定替换为 ***，这里不用填' : '留空按类别取默认话术'"
+            :disabled="wordForm.action === 'MASK'"
+          />
         </el-form-item>
         <el-form-item label="启用">
           <el-switch v-model="wordForm.enabled" />
@@ -721,7 +728,11 @@ function categoryText(category) {
 }
 
 function actionType(action) {
-  return { BLOCK: 'danger', WARN: 'warning', ALLOW: 'success' }[action] || 'info'
+  return { BLOCK: 'danger', MASK: 'primary', WARN: 'warning', ALLOW: 'success' }[action] || 'info'
+}
+
+function actionText(action) {
+  return { BLOCK: '拦截', MASK: '脱敏', WARN: '仅记录', ALLOW: '豁免' }[action] || action
 }
 
 onMounted(load)

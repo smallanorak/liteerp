@@ -107,4 +107,89 @@ class FaqGuardTest {
         assertThat(result.verdict()).isEqualTo(FaqGuard.Verdict.SENSITIVE);
         assertThat(result.reply()).contains("报价单");
     }
+
+    @Test
+    void 脱敏词替换后继续作答_多个词都替换() {
+        FaqGuard masked = new FaqGuard(new FaqGuardProperties(
+                true, null, null, null, null, null, null, 0, 0, 0), masker("内部价", "成本价"));
+        FaqGuard.AnswerDecision decision = masked.filterAnswer("内部价 12 元，成本价 8 元，按报价单走。", null);
+        assertThat(decision.allowed()).isTrue();
+        assertThat(decision.text()).doesNotContain("内部价").doesNotContain("成本价");
+        assertThat(decision.text()).contains("***").contains("按报价单走");
+    }
+
+    @Test
+    void 脱敏词中间插空格也能替换() {
+        FaqGuard masked = new FaqGuard(new FaqGuardProperties(
+                true, null, null, null, null, null, null, 0, 0, 0), masker("内部价"));
+        FaqGuard.AnswerDecision decision = masked.filterAnswer("这是内 部 价，别外传。", null);
+        assertThat(decision.allowed()).isTrue();
+        assertThat(decision.text()).doesNotContain("内");
+    }
+
+    @Test
+    void 同一句里拦截优先于脱敏() {
+        WordChecker both = new WordChecker() {
+            @Override
+            public Hit check(String text, String channel, Scope scope) {
+                return new Hit("虚开发票", CsSensitiveWord.CAT_SENSITIVE, CsSensitiveWord.ACT_BLOCK, "不能答");
+            }
+
+            @Override
+            public java.util.List<Hit> maskHits(String text, String channel) {
+                return java.util.List.of(new Hit("内部价", CsSensitiveWord.CAT_SENSITIVE,
+                        CsSensitiveWord.ACT_MASK, null));
+            }
+        };
+        FaqGuard guard = new FaqGuard(new FaqGuardProperties(
+                true, null, null, null, null, null, null, 0, 0, 0), both);
+        assertThat(guard.filterAnswer("内部价和虚开发票", null).allowed()).isFalse();
+    }
+
+    @Test
+    void 豁免优先于脱敏() {
+        WordChecker allow = new WordChecker() {
+            @Override
+            public Hit check(String text, String channel, Scope scope) {
+                return new Hit("内部价", CsSensitiveWord.CAT_SENSITIVE, CsSensitiveWord.ACT_ALLOW, null);
+            }
+
+            @Override
+            public java.util.List<Hit> maskHits(String text, String channel) {
+                return java.util.List.of(new Hit("内部价", CsSensitiveWord.CAT_SENSITIVE,
+                        CsSensitiveWord.ACT_MASK, null));
+            }
+        };
+        FaqGuard guard = new FaqGuard(new FaqGuardProperties(
+                true, null, null, null, null, null, null, 0, 0, 0), allow);
+        assertThat(guard.filterAnswer("内部价 12 元", null).text()).contains("内部价");
+    }
+
+    private static WordChecker masker(String... words) {
+        java.util.List<String> list = java.util.List.of(words);
+        return new WordChecker() {
+            @Override
+            public Hit check(String text, String channel, Scope scope) {
+                return null;
+            }
+
+            @Override
+            public java.util.List<Hit> maskHits(String text, String channel) {
+                return list.stream()
+                        .filter(text::contains)
+                        .map(word -> new Hit(word, CsSensitiveWord.CAT_SENSITIVE, CsSensitiveWord.ACT_MASK, null))
+                        .toList();
+            }
+
+            @Override
+            public boolean hasMask(String channel) {
+                return true;
+            }
+
+            @Override
+            public int maxMaskLength(String channel) {
+                return list.stream().mapToInt(String::length).max().orElse(0);
+            }
+        };
+    }
 }

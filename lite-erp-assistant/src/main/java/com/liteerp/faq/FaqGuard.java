@@ -4,6 +4,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * 智能客服业务侧护栏：敏感词拦截、主题收敛、中文约束。
@@ -57,6 +59,25 @@ public final class FaqGuard {
         }
     }
 
+    /**
+     * 输出侧过滤结果。
+     *
+     * @param allowed 是否可继续下发
+     * @param text    过滤后的文本；allowed=false 时保留原答案，调用方不应下发
+     * @param reply   拒答话术
+     * @param verdict 结论
+     */
+    public record AnswerDecision(boolean allowed, String text, String reply, Verdict verdict) {
+
+        static AnswerDecision allow(String text) {
+            return new AnswerDecision(true, text, null, Verdict.ALLOW);
+        }
+
+        static AnswerDecision deny(Verdict verdict, String reply) {
+            return new AnswerDecision(false, null, reply, verdict);
+        }
+    }
+
     private final FaqGuardProperties props;
     private final WordChecker words;
 
@@ -99,6 +120,10 @@ public final class FaqGuard {
                     // WARN 的价值全在这条日志：先看一周误杀量，再决定要不要升级成 BLOCK
                     log.info("[cs] 命中观察词 category={} channel={}", hit.category(), channel);
                 }
+                if (hit.masked()) {
+                    // 输入侧没有"脱敏"语义，按观察词处理：记日志，不拦也不改问题
+                    log.info("[cs] 输入命中脱敏词，按观察处理 category={} channel={}", hit.category(), channel);
+                }
                 exempt = hit.exempt();
             }
         }
@@ -125,8 +150,29 @@ public final class FaqGuard {
 
     /** 输出侧，带通道。 */
     public GuardResult checkAnswer(String answer, String channel) {
+        AnswerDecision decision = filterAnswer(answer, channel);
+        return decision.allowed() ? GuardResult.allow() : new GuardResult(decision.verdict(), decision.reply());
+    }
+
+    /** 当前通道是否有需要脱敏的输出词；流式链路据此决定是否启用按句缓冲。 */
+    public boolean hasMask(String channel) {
+        return words != null && words.hasMask(channel);
+    }
+
+    /** 最长脱敏词长度，流式切块时保留回看窗口。 */
+    public int maxMaskLength(String channel) {
+        return words == null ? 0 : words.maxMaskLength(channel);
+    }
+
+    /**
+     * 输出侧统一过滤：先判 BLOCK / ALLOW，再对剩余文本做 MASK 替换，最后做语言检查。
+     *
+     * <p>与 {@link #checkAnswer} 的区别是它返回改写后的文本。调用方必须用
+     * {@code decision.text()} 下发，不能继续用原答案，否则脱敏等于没做。</p>
+     */
+    public AnswerDecision filterAnswer(String answer, String channel) {
         if (!props.enabled() || answer == null || answer.isBlank()) {
-            return GuardResult.allow();
+            return AnswerDecision.allow(answer);
         }
         String text = normalize(answer);
         boolean exempt = false;
@@ -134,20 +180,83 @@ public final class FaqGuard {
             WordChecker.Hit hit = words.check(text, channel, WordChecker.Scope.OUTPUT);
             if (hit != null) {
                 if (hit.blocked()) {
-                    return new GuardResult(Verdict.SENSITIVE, hit.reply());
+                    return AnswerDecision.deny(Verdict.SENSITIVE, hit.reply());
                 }
                 exempt = hit.exempt();
             }
         }
         if (!exempt && containsAny(text, props.blockedWords())) {
-            return new GuardResult(Verdict.SENSITIVE, props.replySensitive());
+            return AnswerDecision.deny(Verdict.SENSITIVE, props.replySensitive());
         }
-        String plain = stripNoise(answer);
+        // ALLOW 命中时整体跳过，包括脱敏：运营已经明确说这个词在本租户正常
+        String filtered = exempt ? answer : maskText(answer, channel);
+        String plain = stripNoise(filtered);
         if (plain.length() >= props.minAnswerLengthForLanguage()
                 && chineseRatio(plain) < props.minChineseRatio()) {
-            return new GuardResult(Verdict.NON_CHINESE, props.replyNonChinese());
+            return AnswerDecision.deny(Verdict.NON_CHINESE, props.replyNonChinese());
         }
-        return GuardResult.allow();
+        return AnswerDecision.allow(filtered);
+    }
+
+    /**
+     * 替换所有命中的脱敏词。
+     *
+     * <p>优先按原文做"字符间允许空格/符号"的匹配，这样"内部价"和"内 部 价"都能替换；
+     * 如果归一化命中了但原文没匹配到（例如中间插了别的字），退化为整句替换——
+     * 宁可多遮一句，也不能把敏感片段漏出去。</p>
+     */
+    private String maskText(String answer, String channel) {
+        if (words == null) {
+            return answer;
+        }
+        List<WordChecker.Hit> masks = words.maskHits(normalize(answer), channel);
+        String result = answer;
+        for (WordChecker.Hit mask : masks) {
+            result = maskWord(result, mask.word());
+        }
+        return result;
+    }
+
+    private static String maskWord(String text, String normalizedWord) {
+        StringBuilder pattern = new StringBuilder();
+        for (int i = 0; i < normalizedWord.length(); i++) {
+            if (i > 0) {
+                pattern.append("[\\s*\\-_·.]*");
+            }
+            pattern.append(Pattern.quote(String.valueOf(normalizedWord.charAt(i))));
+        }
+        Pattern compiled = Pattern.compile(pattern.toString(),
+                Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+        Matcher matcher = compiled.matcher(text);
+        if (matcher.find()) {
+            return matcher.replaceAll(Matcher.quoteReplacement(CsSensitiveWord.MASK_TOKEN));
+        }
+        return maskSentences(text, normalizedWord);
+    }
+
+    /** 原文找不到连续字符时的兜底：把包含该词的整句替换为掩码，保留句末标点。 */
+    private static String maskSentences(String text, String normalizedWord) {
+        String[] sentences = text.split("(?<=[。！？!?\\n])");
+        StringBuilder out = new StringBuilder(text.length());
+        for (String sentence : sentences) {
+            if (sentence.isEmpty()) {
+                continue;
+            }
+            if (!normalize(sentence).contains(normalizedWord)) {
+                out.append(sentence);
+                continue;
+            }
+            int end = sentence.length();
+            while (end > 0 && isSentenceEnd(sentence.charAt(end - 1))) {
+                end--;
+            }
+            out.append(CsSensitiveWord.MASK_TOKEN).append(sentence.substring(end));
+        }
+        return out.toString();
+    }
+
+    private static boolean isSentenceEnd(char c) {
+        return c == '。' || c == '！' || c == '？' || c == '!' || c == '?' || c == '\n';
     }
 
     /** 归一化：去空白与常见分隔符、转小写，挡住"赌 博""赌*博"这类绕过。 */

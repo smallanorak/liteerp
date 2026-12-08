@@ -48,6 +48,8 @@ public class FaqController {
     private static final Logger log = LoggerFactory.getLogger(FaqController.class);
 
     private static final long STREAM_TIMEOUT_MS = 60_000L;
+    /** 有脱敏词时流式最多攒这么多字就切一块，避免"等一句话"等太久。 */
+    private static final int MASK_FLUSH_CHARS = 160;
 
     private final FaqClient faqClient;
     private final FaqAnswerService answerService;
@@ -156,12 +158,17 @@ public class FaqController {
         try {
             FaqAskResult result = faqClient.ask(decision.config(), request.question(),
                     request.topK(), request.sessionId());
-            FaqGuard.GuardResult output = guard.checkAnswer(result.answer(), channel);
+            FaqGuard.AnswerDecision output = guard.filterAnswer(result.answer(), channel);
             if (!output.allowed()) {
                 log.warn("[faq] 答案被护栏替换 verdict={} traceId={}", output.verdict(), result.traceId());
                 return Result.ok(new FaqAskResult("FALLBACK", output.reply(), result.traceId(), result.costMs(), null));
             }
             answerService.afterRemoteSuccess(request.question(), result, decision.config());
+            if (!output.text().equals(result.answer())) {
+                // 脱敏后文本与原文不同：缓存仍存原文（同问同答），返回给用户的是过滤后的版本
+                return Result.ok(new FaqAskResult(result.source(), output.text(), result.traceId(),
+                        result.costMs(), result.suggestion()));
+            }
             return Result.ok(result);
         } catch (FaqClient.FaqException ex) {
             return Result.ok(answerService.degradeAfterFailure(decision.config(), ex));
@@ -241,12 +248,21 @@ public class FaqController {
                               String channel, FaqConfig config) {
         StringBuilder collected = new StringBuilder();
         StreamState state = new StreamState();
+        // 只有存在脱敏词时才整块缓冲；没有脱敏词保持逐 delta 透传，延迟不变
+        boolean maskMode = guard.hasMask(channel);
+        int maskKeep = Math.max(0, Math.min(guard.maxMaskLength(channel) - 1, 64));
+        StringBuilder pending = new StringBuilder();
         try {
             faqClient.askStream(config, question, topK, sessionId, (event, data) -> {
                 if ("delta".equals(event)) {
                     String text = readField(data, "text");
                     if (text != null) {
                         collected.append(text);
+                        if (maskMode) {
+                            pending.append(text);
+                            flushMasked(emitter, pending, collected, channel, state, maskKeep, false);
+                            return;
+                        }
                     }
                     // 流式不能"撤回"已发出的内容，所以在发之前就查敏感词：
                     // 命中即停止继续下发，并把已发出的那句截断提示补上
@@ -258,6 +274,9 @@ public class FaqController {
                     }
                 }
                 if ("done".equals(event)) {
+                    if (maskMode && !state.stopped) {
+                        flushMasked(emitter, pending, collected, channel, state, maskKeep, true);
+                    }
                     state.source = readField(data, "source");
                     state.traceId = readField(data, "traceId");
                 }
@@ -296,6 +315,61 @@ public class FaqController {
         }
     }
 
+    /**
+     * 有脱敏词时按句/按长度切块下发。
+     *
+     * <p>保留 {@code maskKeep} 个字符的回看窗口，防止一个词正好被切在两块之间：
+     * 前一块只发到切点之前，后一块从切点重新拼，词不会漏。</p>
+     */
+    private void flushMasked(SseEmitter emitter, StringBuilder pending, StringBuilder collected,
+                             String channel, StreamState state, int maskKeep, boolean force) {
+        if (state.stopped || pending.length() == 0) {
+            return;
+        }
+        int cut = maskCut(pending, force, maskKeep);
+        if (cut <= 0) {
+            return;
+        }
+        // 整段累计文本先过一遍，保证被切块隔开的 BLOCK 词也能拦住
+        FaqGuard.AnswerDecision whole = guard.filterAnswer(collected.toString(), channel);
+        if (!whole.allowed()) {
+            stopForSafety(emitter, state);
+        }
+        String chunk = pending.substring(0, cut);
+        pending.delete(0, cut);
+        FaqGuard.AnswerDecision filtered = guard.filterAnswer(chunk, channel);
+        if (!filtered.allowed()) {
+            stopForSafety(emitter, state);
+        }
+        if (!filtered.text().isEmpty()) {
+            send(emitter, "delta", Map.of("text", filtered.text()));
+        }
+    }
+
+    private static int maskCut(StringBuilder pending, boolean force, int maskKeep) {
+        if (force) {
+            return pending.length();
+        }
+        for (int i = pending.length() - 1; i >= 0; i--) {
+            char c = pending.charAt(i);
+            if (c == '。' || c == '！' || c == '？' || c == '!' || c == '?' || c == '\n') {
+                return i + 1;
+            }
+        }
+        if (pending.length() >= MASK_FLUSH_CHARS) {
+            return Math.max(1, pending.length() - maskKeep);
+        }
+        return 0;
+    }
+
+    private static void stopForSafety(SseEmitter emitter, StreamState state) {
+        if (!state.stopped) {
+            state.stopped = true;
+            send(emitter, "delta", Map.of("text", "\n\n（以上内容被安全策略拦截，已停止输出）"));
+        }
+        throw new StopStreaming();
+    }
+
     private void sendSynthetic(SseEmitter emitter, String text, String source, String traceId) {
         String id = traceId == null || traceId.isBlank() ? currentTraceId() : traceId;
         try {
@@ -328,15 +402,19 @@ public class FaqController {
      * 本地话术也要过输出复检。
      *
      * <p>话术是管理员写的，但"管理员配置的内容"和"可以发给终端用户的内容"是两件事：
-     * 租户要是把违规表述写进话术，输出侧不该原样放出去。命中就换成拒答话术，不吞掉这一问。</p>
+     * 租户要是把违规表述写进话术，输出侧不该原样放出去。命中 BLOCK 就换成拒答话术，
+     * 命中 MASK 则返回替换后的文本，不吞掉这一问。</p>
      */
     private FaqAskResult localChecked(FaqAskResult local, String channel) {
-        FaqGuard.GuardResult output = guard.checkAnswer(local.answer(), channel);
-        if (output.allowed()) {
-            return local;
+        FaqGuard.AnswerDecision output = guard.filterAnswer(local.answer(), channel);
+        if (!output.allowed()) {
+            log.warn("[faq] 本地答案被护栏替换 verdict={} source={}", output.verdict(), local.source());
+            return new FaqAskResult("FALLBACK", output.reply(), local.traceId(), local.costMs(), null);
         }
-        log.warn("[faq] 本地答案被护栏替换 verdict={} source={}", output.verdict(), local.source());
-        return new FaqAskResult("FALLBACK", output.reply(), local.traceId(), local.costMs(), null);
+        if (!output.text().equals(local.answer())) {
+            return new FaqAskResult(local.source(), output.text(), local.traceId(), local.costMs(), local.suggestion());
+        }
+        return local;
     }
 
     private String readField(String json, String field) {

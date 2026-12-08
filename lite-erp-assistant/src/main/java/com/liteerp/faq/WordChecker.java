@@ -18,8 +18,8 @@ public interface WordChecker {
      *
      * @param word     归一化后的词；只用于日志哈希，不要写进审计原文
      * @param category SENSITIVE / OFF_TOPIC / AD / PRIVACY
-     * @param action   BLOCK / WARN / ALLOW
-     * @param reply    命中话术，空表示用类别默认
+     * @param action   BLOCK / WARN / ALLOW / MASK
+     * @param reply    命中话术，空表示用类别默认；MASK 不使用
      */
     record Hit(String word, String category, String action, String reply) {
 
@@ -36,6 +36,11 @@ public interface WordChecker {
         public boolean warned() {
             return "WARN".equalsIgnoreCase(action);
         }
+
+        /** 脱敏词：输出侧替换为固定掩码，其他位置按观察词处理。 */
+        public boolean masked() {
+            return "MASK".equalsIgnoreCase(action);
+        }
     }
 
     /**
@@ -47,4 +52,24 @@ public interface WordChecker {
      * @return 最强的一条命中；没有命中返回 null
      */
     Hit check(String normalizedText, String channel, Scope scope);
+
+    /**
+     * 输出侧的全部脱敏命中。
+     *
+     * <p>默认实现返回空，保证老的 lambda/测试替身仍可编译；真实实现由
+     * {@link CsSensitiveWordService} 提供。命中按词长倒序，避免短词先替换把长词切碎。</p>
+     */
+    default java.util.List<Hit> maskHits(String normalizedText, String channel) {
+        return java.util.List.of();
+    }
+
+    /** 当前通道是否存在启用的脱敏词；流式链路据此决定要不要按句缓冲。 */
+    default boolean hasMask(String channel) {
+        return false;
+    }
+
+    /** 当前通道最长脱敏词长度；流式切块时用它保留回看窗口，避免词被切在两块之间。 */
+    default int maxMaskLength(String channel) {
+        return 0;
+    }
 }

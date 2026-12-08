@@ -7,10 +7,10 @@ package com.liteerp.faq;
  * @param word        归一化后的词（小写、去空白与符号），匹配用
  * @param displayWord 运营看到的原词
  * @param category    SENSITIVE / OFF_TOPIC / AD / PRIVACY
- * @param action      BLOCK / WARN / ALLOW
+ * @param action      BLOCK / WARN / ALLOW / MASK
  * @param scope       INPUT / OUTPUT / BOTH
  * @param channelScope 逗号分隔的通道，空表示全部
- * @param reply       命中话术，空则按类别取默认
+ * @param reply       命中话术，空则按类别取默认；MASK 忽略此字段
  * @param enabled     是否启用
  * @param source      TENANT / IMPORT
  */
@@ -29,6 +29,9 @@ public record CsSensitiveWord(
     public static final String ACT_BLOCK = "BLOCK";
     public static final String ACT_WARN = "WARN";
     public static final String ACT_ALLOW = "ALLOW";
+    /** 命中后把片段替换为 {@link #MASK_TOKEN}，不拒答。 */
+    public static final String ACT_MASK = "MASK";
+    public static final String MASK_TOKEN = "***";
 
     public static final String SCOPE_INPUT = "INPUT";
     public static final String SCOPE_OUTPUT = "OUTPUT";

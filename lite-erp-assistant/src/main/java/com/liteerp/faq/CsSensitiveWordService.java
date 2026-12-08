@@ -23,13 +23,14 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>内置词仍在 {@link FaqGuardProperties} 里，这里只存"租户额外加的"和"要豁免的"。
  * 这样升级不会把上千条内置词灌进每个租户，也不会因为迁移覆盖掉运营改过的词。</p>
  *
- * <p>动作只有三种，够用且不容易配错：</p>
+ * <p>动作四种，职责单一：</p>
  * <ul>
  *   <li>{@code BLOCK}：命中即拒答，用词条话术或类别默认话术；</li>
  *   <li>{@code ALLOW}：显式豁免，命中后连内置词都不再判——用于"某个表述在本租户是正常业务"；</li>
- *   <li>{@code WARN}：只记指标不拦人，先观察一段时间再决定要不要 BLOCK。</li>
+ *   <li>{@code WARN}：只记指标不拦人，先观察一段时间再决定要不要 BLOCK；</li>
+ *   <li>{@code MASK}：只作用于输出侧，命中片段替换为 {@code ***}，不拒答。</li>
  * </ul>
- * 脱敏替换（MASK）不在本批做：流式场景要改写输出，得单独做缓冲，硬塞进来只会改出 bug。
+ * MASK 与 BLOCK 同时命中时 BLOCK 优先；ALLOW 命中则整体跳过（含脱敏）。
  */
 @Service
 public class CsSensitiveWordService implements WordChecker {
@@ -51,6 +52,62 @@ public class CsSensitiveWordService implements WordChecker {
             return null;
         }
         return hitIn(snapshot(tenantId()), normalizedText, channel, scope);
+    }
+
+    @Override
+    public List<Hit> maskHits(String normalizedText, String channel) {
+        if (normalizedText == null || normalizedText.isBlank()) {
+            return List.of();
+        }
+        return maskIn(snapshot(tenantId()), normalizedText, channel);
+    }
+
+    @Override
+    public boolean hasMask(String channel) {
+        for (CsSensitiveWord entry : snapshot(tenantId())) {
+            if (entry.enabled() && CsSensitiveWord.ACT_MASK.equals(entry.action())
+                    && entry.appliesTo(Scope.OUTPUT) && entry.appliesToChannel(channel)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public int maxMaskLength(String channel) {
+        int max = 0;
+        for (CsSensitiveWord entry : snapshot(tenantId())) {
+            if (entry.enabled() && CsSensitiveWord.ACT_MASK.equals(entry.action())
+                    && entry.appliesTo(Scope.OUTPUT) && entry.appliesToChannel(channel)
+                    && entry.word() != null) {
+                max = Math.max(max, entry.word().length());
+            }
+        }
+        return max;
+    }
+
+    /**
+     * 输出侧脱敏命中：返回全部 MASK 词，按词长倒序。
+     *
+     * <p>必须全量而不是只取一条：一段答案可能同时出现"内部价"和"成本价"，只换一个等于没做。</p>
+     */
+    static List<Hit> maskIn(List<CsSensitiveWord> words, String normalizedText, String channel) {
+        if (words == null || words.isEmpty() || normalizedText == null || normalizedText.isBlank()) {
+            return List.of();
+        }
+        List<Hit> hits = new ArrayList<>();
+        for (CsSensitiveWord entry : words) {
+            if (!entry.enabled() || !CsSensitiveWord.ACT_MASK.equals(entry.action())
+                    || !entry.appliesTo(Scope.OUTPUT) || !entry.appliesToChannel(channel)) {
+                continue;
+            }
+            String word = entry.word();
+            if (word != null && !word.isEmpty() && normalizedText.contains(word)) {
+                hits.add(new Hit(word, entry.category(), entry.action(), entry.effectiveReply()));
+            }
+        }
+        hits.sort((a, b) -> Integer.compare(b.word().length(), a.word().length()));
+        return hits;
     }
 
     /**
@@ -260,12 +317,12 @@ public class CsSensitiveWordService implements WordChecker {
     private static String normalizeAction(String action) {
         String value = action == null ? CsSensitiveWord.ACT_BLOCK : action.trim().toUpperCase();
         for (String allowed : List.of(CsSensitiveWord.ACT_BLOCK, CsSensitiveWord.ACT_WARN,
-                CsSensitiveWord.ACT_ALLOW)) {
+                CsSensitiveWord.ACT_ALLOW, CsSensitiveWord.ACT_MASK)) {
             if (allowed.equals(value)) {
                 return value;
             }
         }
-        throw BizException.of(ErrorCode.PARAM_ERROR, "动作只支持 BLOCK / WARN / ALLOW：" + action);
+        throw BizException.of(ErrorCode.PARAM_ERROR, "动作只支持 BLOCK / WARN / ALLOW / MASK：" + action);
     }
 
     private static String normalizeScope(String scope) {
@@ -341,10 +398,10 @@ public class CsSensitiveWordService implements WordChecker {
      * @param id           为空表示新增
      * @param word         原词，服务端负责归一化
      * @param category     SENSITIVE / OFF_TOPIC / AD / PRIVACY
-     * @param action       BLOCK / WARN / ALLOW
+     * @param action       BLOCK / WARN / ALLOW / MASK
      * @param scope        INPUT / OUTPUT / BOTH
      * @param channelScope 逗号分隔通道，空表示全部
-     * @param reply        命中话术，空则用类别默认
+     * @param reply        命中话术，空则用类别默认；MASK 不使用
      * @param enabled      是否启用
      */
     public record WordCommand(Long id, String word, String category, String action, String scope,
