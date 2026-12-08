@@ -10,12 +10,16 @@ import java.util.List;
  *
  * <p>三类判定，顺序固定：
  * <ol>
- *   <li>敏感词命中 → 拒答（安全优先，任何业务词都不豁免）</li>
- *   <li>命中业务词 → 放行（先判业务词，避免"采购合同范本"这类混合问题被误杀）</li>
- *   <li>命中非业务词，或问题短到无法承载业务语义 → 拒答</li>
+ *   <li>敏感词命中 → 拒答（安全优先，任何业务词都不豁免）；</li>
+ *   <li>命中业务词 → 放行（先判业务词，避免"采购合同范本"这类混合问题被误杀）；</li>
+ *   <li>命中非业务词，或问题短到无法承载业务语义 → 拒答。</li>
  * </ol>
  * 都不命中且不像闲聊的问题放行，交给 FAQ Platform 的阈值和兜底判断，
  * 避免白名单过窄把"张三那笔账还没结"这类口语问题全挡掉。</p>
+ *
+ * <p>词表有三层：内置词（{@link FaqGuardProperties}，升级不丢）、租户自定义词
+ * （{@link CsSensitiveWordService}，落库可改）、显式豁免（动作 ALLOW）。豁免会连内置词
+ * 一起跳过——运营明确说过"这个词在本租户没问题"，就不该再被内置词表二次拦下。</p>
  */
 public final class FaqGuard {
 
@@ -49,18 +53,47 @@ public final class FaqGuard {
     }
 
     private final FaqGuardProperties props;
+    private final WordChecker words;
 
+    /** 只有内置词表时用这个：单测与老代码路径都走它。 */
     public FaqGuard(FaqGuardProperties props) {
+        this(props, null);
+    }
+
+    /**
+     * @param words 租户自定义词；传 null 表示只判内置词
+     */
+    public FaqGuard(FaqGuardProperties props, WordChecker words) {
         this.props = props;
+        this.words = words;
     }
 
     /** 输入侧：判断问题能不能答。 */
     public GuardResult checkQuestion(String question) {
+        return checkQuestion(question, null);
+    }
+
+    /**
+     * 输入侧，带通道：租户可以配"这个词只在某个通道拦"。
+     *
+     * @param channel 接入通道，null 表示不限
+     */
+    public GuardResult checkQuestion(String question, String channel) {
         if (!props.enabled() || question == null || question.isBlank()) {
             return GuardResult.allow();
         }
         String text = normalize(question);
-        if (containsAny(text, props.blockedWords())) {
+        boolean exempt = false;
+        if (words != null) {
+            WordChecker.Hit hit = words.check(text, channel, WordChecker.Scope.INPUT);
+            if (hit != null) {
+                if (hit.blocked()) {
+                    return new GuardResult(Verdict.SENSITIVE, hit.reply());
+                }
+                exempt = hit.exempt();
+            }
+        }
+        if (!exempt && containsAny(text, props.blockedWords())) {
             return new GuardResult(Verdict.SENSITIVE, props.replySensitive());
         }
         if (containsAny(text, props.domainWords())) {
@@ -78,10 +111,26 @@ public final class FaqGuard {
 
     /** 输出侧：判断答案能不能给用户看。 */
     public GuardResult checkAnswer(String answer) {
+        return checkAnswer(answer, null);
+    }
+
+    /** 输出侧，带通道。 */
+    public GuardResult checkAnswer(String answer, String channel) {
         if (!props.enabled() || answer == null || answer.isBlank()) {
             return GuardResult.allow();
         }
-        if (containsAny(normalize(answer), props.blockedWords())) {
+        String text = normalize(answer);
+        boolean exempt = false;
+        if (words != null) {
+            WordChecker.Hit hit = words.check(text, channel, WordChecker.Scope.OUTPUT);
+            if (hit != null) {
+                if (hit.blocked()) {
+                    return new GuardResult(Verdict.SENSITIVE, hit.reply());
+                }
+                exempt = hit.exempt();
+            }
+        }
+        if (!exempt && containsAny(text, props.blockedWords())) {
             return new GuardResult(Verdict.SENSITIVE, props.replySensitive());
         }
         String plain = stripNoise(answer);

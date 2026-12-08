@@ -1,0 +1,45 @@
+package com.liteerp.faq;
+
+/**
+ * 敏感词判定入口。
+ *
+ * <p>抽成接口是为了让护栏本身可测：{@link FaqGuard} 不直接依赖数据库服务，
+ * 单测传一个 lambda 就能覆盖"命中/豁免/放行"三条分支。</p>
+ */
+public interface WordChecker {
+
+    /** 判定位置：输入侧决定答不答，输出侧决定能不能给用户看。 */
+    enum Scope {
+        INPUT, OUTPUT
+    }
+
+    /**
+     * 一条命中。
+     *
+     * @param word     归一化后的词；只用于日志哈希，不要写进审计原文
+     * @param category SENSITIVE / OFF_TOPIC / AD / PRIVACY
+     * @param action   BLOCK / WARN / ALLOW
+     * @param reply    命中话术，空表示用类别默认
+     */
+    record Hit(String word, String category, String action, String reply) {
+
+        public boolean blocked() {
+            return "BLOCK".equalsIgnoreCase(action);
+        }
+
+        /** 显式豁免：命中即跳过整个敏感词判定，包括内置词。 */
+        public boolean exempt() {
+            return "ALLOW".equalsIgnoreCase(action);
+        }
+    }
+
+    /**
+     * 判定一段已归一化的文本。
+     *
+     * @param normalizedText 调用方已做过去空白、去符号、转小写
+     * @param channel        接入通道；null 表示不限通道
+     * @param scope          输入侧 / 输出侧
+     * @return 最强的一条命中；没有命中返回 null
+     */
+    Hit check(String normalizedText, String channel, Scope scope);
+}

@@ -55,7 +55,9 @@ const routes = [
       { path: 'system/roles', name: 'roles', component: () => import('../views/system/Roles.vue'), meta: { title: '角色权限', perm: 'sys:role' } },
       { path: 'system/audit', name: 'audit', component: () => import('../views/system/Audit.vue'), meta: { title: '审计日志', perm: 'sys:audit' } },
       { path: 'system/settings', name: 'settings', component: () => import('../views/system/Settings.vue'), meta: { title: '系统设置', perm: 'menu:system' } },
-      { path: 'system/tenants', name: 'tenants', component: () => import('../views/system/Tenants.vue'), meta: { title: '租户管理', perm: 'sys:tenant' } }
+      { path: 'system/tenants', name: 'tenants', component: () => import('../views/system/Tenants.vue'), meta: { title: '租户管理', perm: 'sys:tenant' } },
+      // 智能客服：接入配置、常用对话、敏感词、通道围栏都在这一页
+      { path: 'cs', name: 'cs', component: () => import('../views/cs/Index.vue'), meta: { title: '智能客服', perm: 'menu:cs' } }
     ]
   },
   {

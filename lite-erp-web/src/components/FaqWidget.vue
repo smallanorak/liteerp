@@ -137,6 +137,9 @@ const feedbackSubmitting = ref(false)
 // 会话标识：刷新页面保持不变，便于 FAQ Platform 串联多轮
 const sessionId = ref(localStorage.getItem('liteerp_faq_session') || newSessionId())
 
+// 悬浮窗固定是站内通道：围栏按通道判定，所以每次提问都要带上，不能靠服务端猜
+const CHANNEL = 'WEB_WIDGET'
+
 // 后端配置决定标题与欢迎语；连本地话术都没开时整个入口不展示
 const available = ref(true)
 const assistantTitle = ref('智能助手')
@@ -168,12 +171,13 @@ onMounted(async () => {
 /** 读一次助手状态：没接入又没本地话术时隐藏入口，避免给用户一个点了就报错的按钮。 */
 async function loadStatus() {
   try {
-    const resp = await fetch(`${apiBase}/faq/status`, { headers: authHeaders() })
+    const resp = await fetch(`${apiBase}/faq/status?channel=${CHANNEL}`, { headers: authHeaders() })
     if (!resp.ok) return
     const body = await resp.json()
     const data = body?.data
     if (!data) return
-    available.value = data.enabled !== false
+    // 通道围栏关掉时连入口都不露：用户看不到按钮，就不会去问"为什么点了没反应"
+    available.value = data.enabled !== false && data.channelEnabled !== false
     if (data.title) assistantTitle.value = data.title
     if (data.greeting) greetingText.value = data.greeting
   } catch (e) {
@@ -317,7 +321,7 @@ async function send(text) {
     const resp = await fetch(`${apiBase}/faq/ask/stream`, {
       method: 'POST',
       headers: authHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ question, sessionId: sessionId.value })
+      body: JSON.stringify({ question, sessionId: sessionId.value, channel: CHANNEL })
     })
 
     if (resp.status === 401) {

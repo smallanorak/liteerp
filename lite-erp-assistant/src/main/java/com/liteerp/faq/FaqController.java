@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
@@ -36,9 +37,12 @@ import java.util.concurrent.atomic.AtomicInteger;
  * <p>AppSecret 不落前端：前端只访问本同源接口，签名由后端完成。接口挂在登录态下
  * （SecurityConfig 的 {@code anyRequest().authenticated()} 已覆盖），且不加 {@code @AuditLog}，
  * 问答与反馈不刷审计日志。</p>
+ *
+ * <p>路径同时挂 {@code /api/faq} 与 {@code /api/cs}：前者是历史路径，前端与已有集成还在用；
+ * 后者是"智能客服"模块对外的正式入口。一个版本后旧路径再下掉。</p>
  */
 @RestController
-@RequestMapping("/api/faq")
+@RequestMapping({"/api/faq", "/api/cs"})
 public class FaqController {
 
     private static final Logger log = LoggerFactory.getLogger(FaqController.class);
@@ -51,6 +55,7 @@ public class FaqController {
     private final FaqLocalPhraseService phraseService;
     private final FaqAnswerCache answerCache;
     private final FaqGuard guard;
+    private final CsGateService gateService;
     private final ObjectMapper objectMapper;
     private final ExecutorService streamExecutor;
 
@@ -60,6 +65,7 @@ public class FaqController {
                          FaqLocalPhraseService phraseService,
                          FaqAnswerCache answerCache,
                          FaqGuard guard,
+                         CsGateService gateService,
                          ObjectMapper objectMapper) {
         this.faqClient = faqClient;
         this.answerService = answerService;
@@ -67,6 +73,7 @@ public class FaqController {
         this.phraseService = phraseService;
         this.answerCache = answerCache;
         this.guard = guard;
+        this.gateService = gateService;
         this.objectMapper = objectMapper;
         AtomicInteger seq = new AtomicInteger();
         this.streamExecutor = Executors.newCachedThreadPool(runnable -> {
@@ -83,8 +90,10 @@ public class FaqController {
 
     /** 助手能力状态：前端据此决定是否展示悬浮入口、显示哪个欢迎语。 */
     @GetMapping("/status")
-    public Result<Map<String, Object>> status() {
+    public Result<Map<String, Object>> status(@RequestParam(required = false) String channel) {
         FaqConfig config = configService.effective();
+        String effectiveChannel = channel == null || channel.isBlank() ? CsFence.WEB_WIDGET : channel;
+        CsGateService.Result gate = gateService.inspect(effectiveChannel);
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("enabled", config.enabled() || config.localPhraseEnabled());
         data.put("remoteReady", config.remoteReady());
@@ -98,13 +107,30 @@ public class FaqController {
         data.put("rateLimitPerMinute", config.rateLimitPerMinute());
         data.put("circuit", answerService.breakerState().name());
         data.put("circuitFailures", answerService.breakerFailures());
+        // 围栏结果：入口是否显示、现在能不能问、还剩几次，都由它决定
+        data.put("channel", gate.channel());
+        data.put("channelEnabled", gate.allowed());
+        data.put("fenceReason", gate.reason());
+        data.put("fenceReply", gate.reply());
+        data.put("remainingToday", gate.remainingToday());
+        data.put("allowRemote", gate.fence().allowRemote());
+        data.put("allowStream", gate.fence().allowStream());
+        data.put("allowFeedback", gate.fence().allowFeedback());
         return Result.ok(data);
     }
 
     /** 普通问答：阻塞返回完整答案。 */
     @PostMapping("/ask")
     public Result<FaqAskResult> ask(@Valid @RequestBody FaqAskRequest request) {
-        FaqGuard.GuardResult input = guard.checkQuestion(request.question());
+        String channel = channelOf(request.channel());
+        CsGateService.Result gate = gateService.check(channel, request.sessionId());
+        if (!gate.allowed()) {
+            log.info("[cs] 准入被拒 channel={} reason={} 摘要={}", gate.channel(), gate.reason(),
+                    snippet(request.question()));
+            return Result.ok(new FaqAskResult("FALLBACK", gate.reply(), currentTraceId(), 0, null));
+        }
+
+        FaqGuard.GuardResult input = guard.checkQuestion(request.question(), channel);
         if (!input.allowed()) {
             log.info("[faq] 问题被护栏拦截 verdict={} 摘要={}", input.verdict(), snippet(request.question()));
             return Result.ok(rejected(input));
@@ -119,7 +145,7 @@ public class FaqController {
         try {
             FaqAskResult result = faqClient.ask(decision.config(), request.question(),
                     request.topK(), request.sessionId());
-            FaqGuard.GuardResult output = guard.checkAnswer(result.answer());
+            FaqGuard.GuardResult output = guard.checkAnswer(result.answer(), channel);
             if (!output.allowed()) {
                 log.warn("[faq] 答案被护栏替换 verdict={} traceId={}", output.verdict(), result.traceId());
                 return Result.ok(new FaqAskResult("FALLBACK", output.reply(), result.traceId(), result.costMs(), null));
@@ -135,7 +161,16 @@ public class FaqController {
     @PostMapping(value = "/ask/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter askStream(@Valid @RequestBody FaqAskRequest request) {
         SseEmitter emitter = new SseEmitter(STREAM_TIMEOUT_MS);
-        FaqGuard.GuardResult input = guard.checkQuestion(request.question());
+        String channel = channelOf(request.channel());
+        CsGateService.Result gate = gateService.check(channel, request.sessionId());
+        if (!gate.allowed()) {
+            log.info("[cs] 流式准入被拒 channel={} reason={} 摘要={}", gate.channel(), gate.reason(),
+                    snippet(request.question()));
+            streamExecutor.execute(TraceContext.wrap(() -> sendSynthetic(emitter, gate.reply(), "FALLBACK", null)));
+            return emitter;
+        }
+
+        FaqGuard.GuardResult input = guard.checkQuestion(request.question(), channel);
         if (!input.allowed()) {
             // 拦截的问题不发起上游请求，直接按 SSE 协议合成一轮问答，
             // 前端事件处理逻辑（delta 追加、done 取 traceId）不用改。
@@ -156,7 +191,8 @@ public class FaqController {
 
         // faq-stream-N 与请求线程不同，必须把 traceId 带过去，否则流式日志里没有号
         streamExecutor.execute(TraceContext.wrap(
-                () -> streamRemote(emitter, request.question(), request.topK(), request.sessionId(), decision.config())));
+                () -> streamRemote(emitter, request.question(), request.topK(), request.sessionId(),
+                        channel, decision.config())));
         return emitter;
     }
 
@@ -183,7 +219,7 @@ public class FaqController {
 
     /** 远程流式透传：边转发边攒文本，攒够一轮再写缓存、再过输出护栏。 */
     private void streamRemote(SseEmitter emitter, String question, Integer topK, String sessionId,
-                              FaqConfig config) {
+                              String channel, FaqConfig config) {
         StringBuilder collected = new StringBuilder();
         StreamState state = new StreamState();
         try {
@@ -195,7 +231,7 @@ public class FaqController {
                     }
                     // 流式不能"撤回"已发出的内容，所以在发之前就查敏感词：
                     // 命中即停止继续下发，并把已发出的那句截断提示补上
-                    FaqGuard.GuardResult output = answerService.checkOutput(collected.toString());
+                    FaqGuard.GuardResult output = answerService.checkOutput(collected.toString(), channel);
                     if (!output.allowed() && !state.stopped) {
                         state.stopped = true;
                         send(emitter, "delta", Map.of("text", "\n\n（以上内容被安全策略拦截，已停止输出）"));
@@ -294,6 +330,11 @@ public class FaqController {
     private static String snippet(String question) {
         String text = question == null ? "" : question.strip();
         return text.length() <= 24 ? text : text.substring(0, 24) + "…";
+    }
+
+    /** 通道缺省为站内悬浮窗；未知通道按站内处理，避免前端漏传就完全不能问。 */
+    private static String channelOf(String channel) {
+        return channel == null || channel.isBlank() ? CsFence.WEB_WIDGET : channel.trim().toUpperCase();
     }
 
     /** 内部标记：SSE 客户端断开时中断透传。 */

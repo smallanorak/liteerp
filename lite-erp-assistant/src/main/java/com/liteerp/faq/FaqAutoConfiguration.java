@@ -31,8 +31,9 @@ public class FaqAutoConfiguration {
     }
 
     @Bean
-    public FaqGuard faqGuard(FaqGuardProperties properties) {
-        return new FaqGuard(properties);
+    public FaqGuard faqGuard(FaqGuardProperties properties, CsSensitiveWordService sensitiveWords) {
+        // 词表 = 内置词（properties）+ 租户自定义词（数据库）；这里把数据库那一层接进来
+        return new FaqGuard(properties, sensitiveWords);
     }
 
     /**

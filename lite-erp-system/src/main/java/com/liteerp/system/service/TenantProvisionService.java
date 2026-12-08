@@ -34,7 +34,8 @@ public class TenantProvisionService {
             "inv:view", "inv:adjust", "inv:transfer",
             "fin:view", "fin:settle", "fin:reverse", "fin:opening", "fin:invoice",
             "rpt:view", "sys:user", "sys:role", "sys:audit", "sys:setting", "sys:tenant",
-            "wf:submit", "wf:approve", "wf:config", "sys:employee", "sys:dept");
+            "wf:submit", "wf:approve", "wf:config", "sys:employee", "sys:dept",
+            "menu:cs", "cs:setting");
 
     /**
      * 内置角色模板。

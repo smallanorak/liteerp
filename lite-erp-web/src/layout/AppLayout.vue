@@ -30,6 +30,11 @@
           </template>
         </el-menu-item>
 
+        <el-menu-item index="/cs" v-if="userStore.can('menu:cs')">
+          <el-icon><ChatDotRound /></el-icon>
+          <template #title>智能客服</template>
+        </el-menu-item>
+
         <el-menu-item index="/system/org" v-if="userStore.can('menu:staff')">
           <el-icon><OfficeBuilding /></el-icon>
           <template #title>组织架构</template>

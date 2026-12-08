@@ -80,4 +80,31 @@ class FaqGuardTest {
         assertThat(props.domainWords()).contains("采购");
         assertThat(guard.checkQuestion("如何创建采购订单？").allowed()).isTrue();
     }
+
+    @Test
+    void 租户豁免词可以放行内置词() {
+        // 内置词表里"虚开发票"是拦截词；租户配了 ALLOW 之后应该放行
+        FaqGuardProperties props = new FaqGuardProperties(
+                true, null, null, null, null, null, null, 0, 0, 0);
+        WordChecker allowAll = (text, channel, scope) ->
+                new WordChecker.Hit("虚开发票", CsSensitiveWord.CAT_SENSITIVE, CsSensitiveWord.ACT_ALLOW, null);
+        FaqGuard exempted = new FaqGuard(props, allowAll);
+        // 同一句"发票…虚开发票"：默认被内置词拦，豁免后按业务词放行
+        assertThat(exempted.checkQuestion("能不能虚开发票").verdict()).isEqualTo(FaqGuard.Verdict.ALLOW);
+        assertThat(new FaqGuard(props).checkQuestion("能不能虚开发票").verdict())
+                .isEqualTo(FaqGuard.Verdict.SENSITIVE);
+    }
+
+    @Test
+    void 租户自定义拦截词生效并返回自定义话术() {
+        FaqGuardProperties props = new FaqGuardProperties(
+                true, null, null, null, null, null, null, 0, 0, 0);
+        WordChecker blockCustom = (text, channel, scope) ->
+                new WordChecker.Hit("内部价", CsSensitiveWord.CAT_SENSITIVE, CsSensitiveWord.ACT_BLOCK,
+                        "价格口径请走报价单，这里不提供内部价。");
+        FaqGuard custom = new FaqGuard(props, blockCustom);
+        FaqGuard.GuardResult result = custom.checkQuestion("帮我查一下内部价");
+        assertThat(result.verdict()).isEqualTo(FaqGuard.Verdict.SENSITIVE);
+        assertThat(result.reply()).contains("报价单");
+    }
 }

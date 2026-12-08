@@ -22,7 +22,7 @@ FAQ Platform（检索 + 兜底 + 反馈）
 
 配置分两层，**运行时以数据库为准**：
 
-1. **数据库（首选，热生效）**：`sys_faq_config` 表，按租户一行。管理员在「系统设置 → 智能助手」填写并保存，下一个请求即用新配置，**不需要重启**。AppSecret 落库前由 `FaqSecretCipher` 加密，接口只回掩码。
+1. **数据库（首选，热生效）**：`sys_faq_config` 表，按租户一行。管理员在「智能客服 → 接入配置」填写并保存，下一个请求即用新配置，**不需要重启**。AppSecret 落库前由 `FaqSecretCipher` 加密，接口只回掩码。
 2. **yml / 环境变量（兜底）**：仅当库里没有该租户的配置行时生效（全新部署、老环境升级）。
 
 | 配置 | 环境变量 | 默认值 | 说明 |
@@ -39,7 +39,7 @@ FAQ Platform（检索 + 兜底 + 反馈）
 
 ### 2.1 线上接通四步（推荐）
 
-1. 用管理员登录 LiteERP → **系统设置 → 智能助手**。
+1. 用管理员登录 LiteERP → **智能客服 → 接入配置**（入口在左侧菜单，系统设置页里也有跳转）。
 2. 服务地址填 FAQ Platform 的服务根：`http://www.nohub.site/faq`
    （**不带尾部斜杠，不要写到 `admin.html`**——那是管理端页面，不是 API 根）。
 3. appId / appSecret 填 FAQ Platform 管理端（`http://www.nohub.site/faq/admin.html`）签发的值。
@@ -75,6 +75,30 @@ LITEERP_FAQ_APP_SECRET=<对应的 appSecret>
 - `POST /api/faq/ask/stream` SSE 流式问答，透传 `start / delta / done / error`
 - `POST /api/faq/feedback` 有用 / 无用反馈
 - `GET /api/faq/status` 助手状态（前端据此决定是否展示入口、用哪套欢迎语）
+- `GET /api/cs/status` 同上，带 `channel` 时额外返回该通道的围栏结论（下面 2.4）
+
+`/api/cs/**` 是 `/api/faq/**` 的别名，请求与响应完全一致；新代码用 `/api/cs`，老链接继续可用。
+
+## 2.4 通道围栏与敏感词（ERP 本地判定）
+
+平台侧 `AskRequest` 只有 `question / topK / sessionId`，没有通道概念，管理面接口又走门户会话鉴权——ERP 不持有平台账号。所以**围栏、敏感词、话术全部在 ERP 本地判定**，平台只做召回、生成与自身词表的二次过滤。
+
+- **通道**：`WEB_WIDGET`（站内悬浮窗）、`MOBILE_WEB`（移动端）、`OPENAPI`（对外接口，默认关闭，令牌下批做）。
+- **准入顺序**：通道开启 → 登录 → 角色 → 服务时段 → 个人频次（分钟 / 日）→ 会话轮次 → 输入敏感词 → 本地话术 → 缓存 → 熔断 → 远程额度 → 远程 → 输出复检。任一步拒答即短路，**不发远程、不消耗平台额度**。
+- **敏感词动作**：`BLOCK` 拒答并给自定义话术；`WARN` 只记录不拦人；`ALLOW` 显式豁免（优先级最高，连内置词表一起跳过）。`MASK`（脱敏替换）本批未做。
+- **落库**：`sys_cs_channel_fence`（每租户每通道一行，缺行按出厂值惰性补齐）、`sys_cs_sensitive_word`（只存租户自定义词，内置词在代码里）；`sys_faq_phrase` 增加 `category / channel_scope` 两列备用。
+- **管理接口**（需权限码 `cs:setting`，仅管理员默认持有）：
+
+| 接口 | 用途 |
+| --- | --- |
+| `GET /api/cs/admin/fences` | 通道围栏列表（3 行，缺行补出厂值） |
+| `PUT /api/cs/admin/fences/{channel}` | 整行保存，下一个请求生效 |
+| `GET /api/cs/admin/sensitive-words` | 租户自定义词列表，可按 `category` / `keyword` 过滤 |
+| `POST /api/cs/admin/sensitive-words` | 新增或修改；词条入库前归一化，同词同渠道不许重复 |
+| `DELETE /api/cs/admin/sensitive-words/{id}` | 删除 |
+| `POST /api/cs/admin/sensitive-words/check` | 发版前自测：返回命中的词、动作与来源（TENANT / BUILTIN），不改配置 |
+
+出厂值：站内与移动端开放、必须登录、不限角色、7×24、每人每分钟 20 次、每天 300 次、单会话不限轮次；OpenAPI 默认关闭。围栏关掉时前端连悬浮窗入口都不显示，避免用户点了没反应。
 
 ## 3. 前端
 

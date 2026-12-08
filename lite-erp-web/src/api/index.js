@@ -200,13 +200,23 @@ export const settingApi = {
 
 // ---------- 智能助手接入 ----------
 export const faqApi = {
-  status: () => request.get('/faq/status'),
+  status: (channel) => request.get('/faq/status', { params: channel ? { channel } : {} }),
   config: () => request.get('/system/faq/config'),
   saveConfig: (data) => request.put('/system/faq/config', data),
   testConfig: () => request.post('/system/faq/config/test'),
   phrases: () => request.get('/system/faq/phrases'),
   savePhrase: (data) => request.post('/system/faq/phrases', data),
   removePhrase: (id) => request.delete(`/system/faq/phrases/${id}`)
+}
+
+// ---------- 智能客服：通道围栏与敏感词 ----------
+export const csApi = {
+  fences: () => request.get('/cs/admin/fences'),
+  saveFence: (channel, data) => request.put(`/cs/admin/fences/${channel}`, data),
+  words: (params) => request.get('/cs/admin/sensitive-words', { params }),
+  saveWord: (data) => request.post('/cs/admin/sensitive-words', data),
+  removeWord: (id) => request.delete(`/cs/admin/sensitive-words/${id}`),
+  checkText: (data) => request.post('/cs/admin/sensitive-words/check', data)
 }
 
 export const tenantApi = {

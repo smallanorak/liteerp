@@ -54,9 +54,19 @@ public class FaqAnswerService {
         return guard.checkQuestion(question);
     }
 
+    /** 输入侧护栏，带通道：租户可以按通道收紧词表。 */
+    public FaqGuard.GuardResult checkInput(String question, String channel) {
+        return guard.checkQuestion(question, channel);
+    }
+
     /** 输出侧护栏：远程答案落库/返回前的最后一道检查。 */
     public FaqGuard.GuardResult checkOutput(String answer) {
         return guard.checkAnswer(answer);
+    }
+
+    /** 输出侧护栏，带通道。 */
+    public FaqGuard.GuardResult checkOutput(String answer, String channel) {
+        return guard.checkAnswer(answer, channel);
     }
 
     /** 做一次决策。 */
