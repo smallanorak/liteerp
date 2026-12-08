@@ -20,9 +20,9 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * 准入门禁：在敏感词、本地话术、远程调用之前，先判"这个通道现在让不让这个人问"。
  *
- * <p>顺序固定：通道启停 → 登录 → 角色 → 服务时段 → 每分钟 → 每天 → 会话轮次。
- * 每一条都短路，命中即返回固定话术；被围栏拒掉的请求不会消耗平台额度，
- * 也不会写答案缓存。判定是纯内存操作，唯一的外部读是围栏配置快照。</p>
+ * <p>拆成两段：{@link #admit} 只判通道启停 → 登录 → 角色 → 服务时段，{@link #consume}
+ * 再判每分钟 → 每天 → 会话轮次并计数。中间夹着敏感词与本地话术：被词拦下的提问
+ * 不扣次数，但通道关闭时也不会先跑去判词。每一条都短路，命中即返回固定话术。</p>
  *
  * <p>计数在单机内存里：当前是单实例部署，够用。多实例时分钟级与日级额度都要换共享计数，
  * 这一点在部署文档里标注，不在本批实现——做一个"看着能限其实限不住"的分布式限流更危险。</p>
@@ -78,22 +78,42 @@ public class CsGateService {
         this.fenceService = fenceService;
     }
 
-    /** 当前请求的准入判定：会消耗额度。 */
-    public Result check(String channel, String sessionId) {
-        return evaluate(channel, sessionId, true);
+    /** 准入判定分三步，调用方按顺序用：先看通道能不能进，再看话术拦不拦，最后才扣额度。 */
+    public enum Mode {
+        /** 只判通道、登录、角色、时段，不碰计数器。 */
+        ADMIT,
+        /** 扣额度：分钟窗口、日额度、会话轮次，全部通过才计数。 */
+        CONSUME,
+        /** 只读探测：和 CONSUME 同样的判定，但不写计数器。状态接口用。 */
+        INSPECT
+    }
+
+    /**
+     * 通道级准入：不消耗额度。
+     *
+     * <p>放在敏感词之前，是为了"通道关了就别答话"；额度放在敏感词之后，
+     * 是为了被词拦下的提问不扣次数——用户打错字不该算一次咨询。</p>
+     */
+    public Result admit(String channel) {
+        return evaluate(channel, null, Mode.ADMIT);
+    }
+
+    /** 扣额度：只有走到远程或本地作答的请求才调用。 */
+    public Result consume(String channel, String sessionId) {
+        return evaluate(channel, sessionId, Mode.CONSUME);
     }
 
     /**
      * 只读探测：状态接口用。
      *
      * <p>前端加载页面就会调一次状态，如果这里也计数，用户什么都没问额度就少一格。
-     * 所以 inspect 只判"能不能显示入口、现在是不是服务时段"，不写计数器。</p>
+     * 所以 inspect 只判"能不能显示入口、现在是不是服务时段、额度还剩多少"，不写计数器。</p>
      */
     public Result inspect(String channel) {
-        return evaluate(channel, null, false);
+        return evaluate(channel, null, Mode.INSPECT);
     }
 
-    private Result evaluate(String channel, String sessionId, boolean consume) {
+    private Result evaluate(String channel, String sessionId, Mode mode) {
         long tenantId = tenantId();
         String key = channel == null || channel.isBlank()
                 ? CsFence.WEB_WIDGET : channel.trim().toUpperCase();
@@ -119,6 +139,10 @@ public class CsGateService {
                             + "，现在不在服务时段。常见问题可以先看「使用手册」。", fence, key);
         }
 
+        if (mode == Mode.ADMIT) {
+            return Result.allow(fence, key, -1);
+        }
+
         long user = userId == null ? 0L : userId;
         int limitPerDay = fence.userPerDay();
         int used = limitPerDay > 0 ? currentDayCount(tenantId, user) : 0;
@@ -126,7 +150,7 @@ public class CsGateService {
         int limitPerMinute = fence.userPerMinute();
         if (limitPerMinute > 0) {
             // 探测与消耗分开：状态接口不能因为"看一眼"就占掉一格额度
-            boolean over = consume
+            boolean over = mode == Mode.CONSUME
                     ? !acquireMinute(tenantId + ":" + user, limitPerMinute)
                     : minuteWindowFull(tenantId + ":" + user, limitPerMinute);
             if (over) {
@@ -141,20 +165,19 @@ public class CsGateService {
             return Result.deny(REASON_USER_DAILY, "今天的提问次数用完了，明天再来。急事可以走「意见反馈」。",
                     fence, key, 0);
         }
-        int remaining = limitPerDay > 0 ? Math.max(0, limitPerDay - used - (consume ? 1 : 0)) : -1;
+        int remaining = limitPerDay > 0 ? Math.max(0, limitPerDay - used - (mode == Mode.CONSUME ? 1 : 0)) : -1;
 
         int maxRounds = fence.maxRounds();
-        if (consume && maxRounds > 0 && sessionId != null && !sessionId.isBlank()
+        if (mode == Mode.CONSUME && maxRounds > 0 && sessionId != null && !sessionId.isBlank()
                 && sessionRounds.getOrDefault(tenantId + ":" + sessionId, 0) >= maxRounds) {
             return Result.deny(REASON_SESSION_ROUNDS,
                     "这轮对话已经够长了，开个新会话继续问吧。", fence, key);
         }
 
-        if (!consume) {
+        if (mode != Mode.CONSUME) {
             return Result.allow(fence, key, remaining);
         }
-        // 计数发生在护栏之前：顺序是围栏 → 敏感词，所以被词拦下的问题也算一次提问。
-        // 这是"先限额再审内容"的取舍：宁可多扣一次，也不让刷敏感词的人绕过频次限制
+        // 到这一步才计数：前面的话术拦截、敏感词拒答都不该消耗用户次数
         if (limitPerDay > 0) {
             increaseDayCount(tenantId, user);
         }

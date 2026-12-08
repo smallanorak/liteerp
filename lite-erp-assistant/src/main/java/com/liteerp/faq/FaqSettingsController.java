@@ -98,7 +98,8 @@ public class FaqSettingsController {
     @AuditLog(module = "系统", action = "维护本地话术")
     public Result<Void> savePhrase(@Valid @RequestBody PhraseRequest request) {
         phraseService.save(new FaqPhraseService.PhraseCommand(request.id(), request.title(), request.keywords(),
-                request.answer(), request.sortNo(), request.enabled()), TenantContext.getUserId());
+                request.answer(), request.category(), request.channelScope(), request.sortNo(), request.enabled()),
+                TenantContext.getUserId());
         return Result.ok();
     }
 
@@ -111,18 +112,22 @@ public class FaqSettingsController {
     }
 
     /**
-     * @param id       为空表示新增
-     * @param title    话术标题
-     * @param keywords 关键词，多个用逗号分隔；问题里包含任一关键词即命中
-     * @param answer   回复内容
-     * @param sortNo   排序，越小越靠前
-     * @param enabled  是否启用
+     * @param id           为空表示新增
+     * @param title        话术标题
+     * @param keywords     关键词，多个用逗号分隔；问题里包含任一关键词即命中
+     * @param answer       回复内容
+     * @param category     运营分类标签，只用于列表分组，不参与匹配
+     * @param channelScope 生效通道，空表示全通道；可选 WEB_WIDGET/MOBILE_WEB/OPENAPI
+     * @param sortNo       排序，越小越靠前
+     * @param enabled      是否启用
      */
     public record PhraseRequest(
             Long id,
             @NotBlank(message = "标题不能为空") @Size(max = 64, message = "标题不能超过 64 字") String title,
             @NotBlank(message = "关键词不能为空") @Size(max = 255, message = "关键词不能超过 255 字") String keywords,
             @NotBlank(message = "回复内容不能为空") @Size(max = 1000, message = "回复内容不能超过 1000 字") String answer,
+            @Size(max = 32, message = "分类不能超过 32 字") String category,
+            @Size(max = 32, message = "通道标识不能超过 32 字") String channelScope,
             Integer sortNo,
             Boolean enabled) {}
 }

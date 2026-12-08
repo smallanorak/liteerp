@@ -23,12 +23,13 @@ import java.util.Map;
 @Service
 public class FaqPhraseService {
 
-    /** 话术视图。 */
-    public record PhraseView(Long id, String title, String keywords, String answer, Integer sortNo, Boolean enabled) {}
+    /** 话术视图。channelScope 为空表示全通道，否则是 CsFence.CHANNELS 里的通道编码。 */
+    public record PhraseView(Long id, String title, String keywords, String answer, String category,
+                             String channelScope, Integer sortNo, Boolean enabled) {}
 
     /** 保存请求；id 为空表示新增。 */
-    public record PhraseCommand(Long id, String title, String keywords, String answer, Integer sortNo,
-                                Boolean enabled) {}
+    public record PhraseCommand(Long id, String title, String keywords, String answer, String category,
+                                String channelScope, Integer sortNo, Boolean enabled) {}
 
     private final JdbcTemplate jdbcTemplate;
     private final FaqLocalPhraseService phraseService;
@@ -41,7 +42,7 @@ public class FaqPhraseService {
     public List<PhraseView> list() {
         long tenantId = tenantId();
         List<Map<String, Object>> rows = jdbcTemplate.queryForList("""
-                SELECT id, title, keywords, answer, sort_no, enabled
+                SELECT id, title, keywords, answer, category, channel_scope, sort_no, enabled
                 FROM sys_faq_phrase
                 WHERE tenant_id = ? AND deleted = 0
                 ORDER BY sort_no, id
@@ -53,6 +54,8 @@ public class FaqPhraseService {
                     asString(row.get("title")),
                     asString(row.get("keywords")),
                     asString(row.get("answer")),
+                    asString(row.get("category")),
+                    asString(row.get("channel_scope")),
                     asInt(row.get("sort_no"), 0),
                     asInt(row.get("enabled"), 1) != 0));
         }
@@ -65,23 +68,25 @@ public class FaqPhraseService {
         LocalDateTime now = LocalDateTime.now();
         int sortNo = command.sortNo() == null ? 0 : command.sortNo();
         boolean enabled = command.enabled() == null || command.enabled();
+        String category = trimToEmpty(command.category());
+        String channelScope = normalizeChannelScope(command.channelScope());
         if (command.id() == null) {
             jdbcTemplate.update("""
-                    INSERT INTO sys_faq_phrase (id, tenant_id, title, keywords, answer, sort_no, enabled,
-                        created_at, updated_at, created_by, updated_by, deleted)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+                    INSERT INTO sys_faq_phrase (id, tenant_id, title, keywords, answer, category, channel_scope,
+                        sort_no, enabled, created_at, updated_at, created_by, updated_by, deleted)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
                     """,
                     IdWorker.getId(), tenantId, command.title().trim(), command.keywords().trim(),
-                    command.answer().trim(), sortNo, enabled ? 1 : 0,
+                    command.answer().trim(), category, channelScope, sortNo, enabled ? 1 : 0,
                     Timestamp.valueOf(now), Timestamp.valueOf(now), userId, userId);
         } else {
             jdbcTemplate.update("""
-                    UPDATE sys_faq_phrase SET title = ?, keywords = ?, answer = ?, sort_no = ?, enabled = ?,
-                        updated_at = ?, updated_by = ?
+                    UPDATE sys_faq_phrase SET title = ?, keywords = ?, answer = ?, category = ?, channel_scope = ?,
+                        sort_no = ?, enabled = ?, updated_at = ?, updated_by = ?
                     WHERE id = ? AND tenant_id = ? AND deleted = 0
                     """,
-                    command.title().trim(), command.keywords().trim(), command.answer().trim(), sortNo,
-                    enabled ? 1 : 0, Timestamp.valueOf(now), userId, command.id(), tenantId);
+                    command.title().trim(), command.keywords().trim(), command.answer().trim(), category,
+                    channelScope, sortNo, enabled ? 1 : 0, Timestamp.valueOf(now), userId, command.id(), tenantId);
         }
         phraseService.evict(tenantId);
     }
@@ -99,6 +104,24 @@ public class FaqPhraseService {
     private static long tenantId() {
         Long tenantId = TenantContext.getTenantId();
         return tenantId == null ? 0L : tenantId;
+    }
+
+    private static String trimToEmpty(String value) {
+        return value == null ? "" : value.trim();
+    }
+
+    /** 通道范围只接受已知通道或空（全通道），避免写入拼错的编码后静默永不命中。 */
+    private static String normalizeChannelScope(String value) {
+        String scope = trimToEmpty(value).toUpperCase();
+        if (scope.isEmpty()) {
+            return "";
+        }
+        if (!CsFence.CHANNELS.contains(scope)) {
+            throw com.liteerp.common.exception.BizException.of(
+                    com.liteerp.common.exception.ErrorCode.PARAM_ERROR,
+                    "未知通道：" + value + "，可选 " + String.join("/", CsFence.CHANNELS) + "，留空表示全通道");
+        }
+        return scope;
     }
 
     private static Long asLong(Object value) {

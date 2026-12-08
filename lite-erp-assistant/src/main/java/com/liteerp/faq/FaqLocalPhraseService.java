@@ -25,8 +25,25 @@ import java.util.concurrent.ConcurrentHashMap;
 @Service
 public class FaqLocalPhraseService {
 
-    /** 一条话术。keywords 用中英文逗号或顿号分隔。 */
-    public record Phrase(String title, String keywords, String answer) {}
+    /**
+     * 一条话术。keywords 用中英文逗号或顿号分隔。
+     *
+     * <p>{@code category} 只是运营分类标签，不参与匹配；{@code channelScope} 为空表示全通道生效，
+     * 填了通道编码就只在该通道命中——同一句"怎么退款"在 openapi 与站内可以给不同口径。</p>
+     */
+    public record Phrase(String title, String keywords, String answer, String category, String channelScope) {
+
+        public Phrase(String title, String keywords, String answer) {
+            this(title, keywords, answer, "", "");
+        }
+
+        boolean appliesToChannel(String channel) {
+            if (channelScope == null || channelScope.isBlank() || channel == null || channel.isBlank()) {
+                return true;
+            }
+            return channelScope.trim().equalsIgnoreCase(channel.trim());
+        }
+    }
 
     /** 命中结果。 */
     public record LocalMatch(String title, String answer) {}
@@ -90,7 +107,12 @@ public class FaqLocalPhraseService {
 
     /** 匹配本地话术；没有命中返回空。 */
     public Optional<LocalMatch> match(String question) {
-        return matchIn(tenantPhrases(), question);
+        return matchIn(tenantPhrases(), question, null);
+    }
+
+    /** 按通道匹配：只在该通道生效的话术才参与。 */
+    public Optional<LocalMatch> match(String question, String channel) {
+        return matchIn(tenantPhrases(), question, channel);
     }
 
     /**
@@ -99,6 +121,10 @@ public class FaqLocalPhraseService {
      * <p>抽成包级静态方法是为了单测：匹配是纯函数，不该为了测它去搭一个数据库。</p>
      */
     static Optional<LocalMatch> matchIn(List<Phrase> extraPhrases, String question) {
+        return matchIn(extraPhrases, question, null);
+    }
+
+    static Optional<LocalMatch> matchIn(List<Phrase> extraPhrases, String question, String channel) {
         if (question == null || question.isBlank()) {
             return Optional.empty();
         }
@@ -115,6 +141,9 @@ public class FaqLocalPhraseService {
         Phrase best = null;
         int bestLength = 0;
         for (Phrase phrase : candidates) {
+            if (!phrase.appliesToChannel(channel)) {
+                continue;
+            }
             for (String keyword : splitKeywords(phrase.keywords())) {
                 String normalizedKeyword = FaqGuard.normalize(keyword);
                 // 单字关键词太容易误命中（"单"能命中一大片），至少两个字才参与匹配
@@ -156,7 +185,7 @@ public class FaqLocalPhraseService {
 
     private List<Phrase> loadTenantPhrases(long tenantId) {
         List<Map<String, Object>> rows = jdbcTemplate.queryForList("""
-                SELECT title, keywords, answer
+                SELECT title, keywords, answer, category, channel_scope
                 FROM sys_faq_phrase
                 WHERE tenant_id = ? AND enabled = 1 AND deleted = 0
                 ORDER BY sort_no, id
@@ -169,7 +198,9 @@ public class FaqLocalPhraseService {
                 continue;
             }
             String title = row.get("title") == null ? "常见问题" : String.valueOf(row.get("title"));
-            phrases.add(new Phrase(title, keywords, answer));
+            String category = row.get("category") == null ? "" : String.valueOf(row.get("category"));
+            String channelScope = row.get("channel_scope") == null ? "" : String.valueOf(row.get("channel_scope"));
+            phrases.add(new Phrase(title, keywords, answer, category, channelScope));
         }
         // 自定义话术排在前面，同长度关键词时优先用运营写的版本
         phrases.sort(Comparator.comparing(Phrase::title));

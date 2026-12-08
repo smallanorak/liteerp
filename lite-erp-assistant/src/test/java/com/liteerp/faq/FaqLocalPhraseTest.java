@@ -54,4 +54,20 @@ class FaqLocalPhraseTest {
         var custom = List.of(new FaqLocalPhraseService.Phrase("泛词", "单", "不该被这条命中"));
         assertFalse(FaqLocalPhraseService.matchIn(custom, "我想看单据").isPresent());
     }
+
+    @Test
+    void 话术按通道生效_别的通道不命中() {
+        var custom = List.of(new FaqLocalPhraseService.Phrase(
+                "站内退款口径", "怎么退款",
+                "站内订单在「销售退货」里发起，审核通过后原路退回。", "售后", "WEB_WIDGET"));
+        assertTrue(FaqLocalPhraseService.matchIn(custom, "怎么退款", "WEB_WIDGET").isPresent());
+        assertFalse(FaqLocalPhraseService.matchIn(custom, "怎么退款", "OPENAPI").isPresent());
+    }
+
+    @Test
+    void 话术通道留空表示全通道() {
+        var custom = List.of(new FaqLocalPhraseService.Phrase(
+                "通用退款口径", "怎么退款", "在「销售退货」里发起。", "售后", ""));
+        assertTrue(FaqLocalPhraseService.matchIn(custom, "怎么退款", "MOBILE_WEB").isPresent());
+    }
 }

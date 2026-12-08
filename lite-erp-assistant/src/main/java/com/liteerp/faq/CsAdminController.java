@@ -115,8 +115,8 @@ public class CsAdminController {
         String channel = request.channel() == null || request.channel().isBlank()
                 ? null : request.channel().trim().toUpperCase();
         List<Map<String, Object>> hits = new ArrayList<>();
-        WordChecker.Hit hit = wordService.check(normalized, channel, WordChecker.Scope.INPUT);
-        if (hit != null) {
+        // 全量返回：运营排障时要知道一句话踩了哪几个词，只给最强命中会漏掉并列词
+        for (WordChecker.Hit hit : wordService.checkAll(normalized, channel, WordChecker.Scope.INPUT)) {
             hits.add(hitView(hit.word(), hit.category(), hit.action(), "TENANT"));
         }
         // 内置词也检一遍：运营最常问的就是"为什么这句话被内置词拦了"
@@ -124,7 +124,6 @@ public class CsAdminController {
             String normalizedWord = FaqGuard.normalize(word);
             if (!normalizedWord.isEmpty() && normalized.contains(normalizedWord)) {
                 hits.add(hitView(word, CsSensitiveWord.CAT_SENSITIVE, CsSensitiveWord.ACT_BLOCK, "BUILTIN"));
-                break;
             }
         }
         return Result.ok(hits);

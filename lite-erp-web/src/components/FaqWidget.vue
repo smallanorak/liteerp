@@ -140,8 +140,9 @@ const sessionId = ref(localStorage.getItem('liteerp_faq_session') || newSessionI
 // 悬浮窗固定是站内通道：围栏按通道判定，所以每次提问都要带上，不能靠服务端猜
 const CHANNEL = 'WEB_WIDGET'
 
-// 后端配置决定标题与欢迎语；连本地话术都没开时整个入口不展示
-const available = ref(true)
+// 后端配置决定标题与欢迎语；连本地话术都没开时整个入口不展示。
+// 初值必须是 false：通道关闭时不能在"还没读到状态"的那一瞬间先闪一个按钮出来
+const available = ref(false)
 const assistantTitle = ref('智能助手')
 const greetingText = ref('你好，我是 LiteERP 智能助手，请问有什么可以帮你？')
 
@@ -172,16 +173,24 @@ onMounted(async () => {
 async function loadStatus() {
   try {
     const resp = await fetch(`${apiBase}/faq/status?channel=${CHANNEL}`, { headers: authHeaders() })
-    if (!resp.ok) return
+    if (!resp.ok) {
+      // 状态读不到时不能把入口藏起来：可能是临时故障或登录态过期，让问答链路自己给提示
+      available.value = true
+      return
+    }
     const body = await resp.json()
     const data = body?.data
-    if (!data) return
+    if (!data) {
+      available.value = true
+      return
+    }
     // 通道围栏关掉时连入口都不露：用户看不到按钮，就不会去问"为什么点了没反应"
     available.value = data.enabled !== false && data.channelEnabled !== false
     if (data.title) assistantTitle.value = data.title
     if (data.greeting) greetingText.value = data.greeting
   } catch (e) {
     // 状态接口异常不影响使用：保持默认文案，让问答自己给出降级提示
+    available.value = true
   }
 }
 

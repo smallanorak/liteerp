@@ -71,11 +71,16 @@ public class FaqAnswerService {
 
     /** 做一次决策。 */
     public Decision decide(String question) {
+        return decide(question, null);
+    }
+
+    /** 做一次决策，带通道：按通道生效的本地话术只在该通道命中。 */
+    public Decision decide(String question, String channel) {
         long tenantId = tenantId();
         FaqConfig config = configService.effective(tenantId);
 
         if (config.localPhraseEnabled()) {
-            var match = phraseService.match(question);
+            var match = phraseService.match(question, channel);
             if (match.isPresent()) {
                 log.debug("[faq] 本地话术命中 tenant={} title={}", tenantId, match.get().title());
                 return new Decision(true, config,

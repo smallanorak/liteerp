@@ -75,8 +75,14 @@
         </p>
         <el-table :data="phrases" border size="small" empty-text="还没有自定义话术，内置话术已在生效">
           <el-table-column prop="title" label="标题" width="160" />
-          <el-table-column prop="keywords" label="关键词（逗号分隔）" min-width="220" />
-          <el-table-column prop="answer" label="回复内容" min-width="280" show-overflow-tooltip />
+          <el-table-column prop="keywords" label="关键词（逗号分隔）" min-width="200" />
+          <el-table-column prop="answer" label="回复内容" min-width="240" show-overflow-tooltip />
+          <el-table-column label="分类" width="100">
+            <template #default="{ row }">{{ row.category || '未分类' }}</template>
+          </el-table-column>
+          <el-table-column label="生效通道" width="120">
+            <template #default="{ row }">{{ channelText(row.channelScope) }}</template>
+          </el-table-column>
           <el-table-column label="状态" width="90" align="center">
             <template #default="{ row }">
               <el-tag size="small" :type="row.enabled ? 'success' : 'info'">{{ row.enabled ? '启用' : '停用' }}</el-tag>
@@ -205,6 +211,17 @@
         </el-form-item>
         <el-form-item label="关键词">
           <el-input v-model="phraseForm.keywords" placeholder="多个用逗号分隔，问题里包含任一个即命中" />
+        </el-form-item>
+        <el-form-item label="分类">
+          <el-input v-model="phraseForm.category" placeholder="运营标签，如：采购、库存；只用于分组，不参与匹配" />
+        </el-form-item>
+        <el-form-item label="生效通道">
+          <el-select v-model="phraseForm.channelScope" style="width: 100%">
+            <el-option label="全通道（推荐）" value="" />
+            <el-option label="站内悬浮窗" value="WEB_WIDGET" />
+            <el-option label="移动端 H5" value="MOBILE_WEB" />
+            <el-option label="对外 OpenAPI" value="OPENAPI" />
+          </el-select>
         </el-form-item>
         <el-form-item label="回复内容">
           <el-input v-model="phraseForm.answer" type="textarea" :rows="4" />
@@ -386,7 +403,9 @@ const faqTestText = ref('')
 const phrases = ref([])
 const phraseVisible = ref(false)
 const phraseSaving = ref(false)
-const phraseForm = reactive({ id: null, title: '', keywords: '', answer: '', sortNo: 0, enabled: true })
+const phraseForm = reactive({
+  id: null, title: '', keywords: '', answer: '', category: '', channelScope: '', sortNo: 0, enabled: true
+})
 
 // ---------- 敏感词 ----------
 const words = ref([])
@@ -498,8 +517,11 @@ async function loadPhrases() {
 
 function openPhrase(row) {
   Object.assign(phraseForm, row
-    ? { id: row.id, title: row.title, keywords: row.keywords, answer: row.answer, sortNo: row.sortNo, enabled: row.enabled }
-    : { id: null, title: '', keywords: '', answer: '', sortNo: 0, enabled: true })
+    ? {
+        id: row.id, title: row.title, keywords: row.keywords, answer: row.answer,
+        category: row.category || '', channelScope: row.channelScope || '', sortNo: row.sortNo, enabled: row.enabled
+      }
+    : { id: null, title: '', keywords: '', answer: '', category: '', channelScope: '', sortNo: 0, enabled: true })
   phraseVisible.value = true
 }
 
@@ -658,6 +680,9 @@ async function saveFence() {
 }
 
 function channelText(channel) {
+  if (!channel) {
+    return '全通道'
+  }
   return { WEB_WIDGET: '站内悬浮窗', MOBILE_WEB: '移动端 H5', OPENAPI: '对外 OpenAPI' }[channel] || channel
 }
 

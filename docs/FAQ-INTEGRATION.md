@@ -84,9 +84,9 @@ LITEERP_FAQ_APP_SECRET=<对应的 appSecret>
 平台侧 `AskRequest` 只有 `question / topK / sessionId`，没有通道概念，管理面接口又走门户会话鉴权——ERP 不持有平台账号。所以**围栏、敏感词、话术全部在 ERP 本地判定**，平台只做召回、生成与自身词表的二次过滤。
 
 - **通道**：`WEB_WIDGET`（站内悬浮窗）、`MOBILE_WEB`（移动端）、`OPENAPI`（对外接口，默认关闭，令牌下批做）。
-- **准入顺序**：通道开启 → 登录 → 角色 → 服务时段 → 个人频次（分钟 / 日）→ 会话轮次 → 输入敏感词 → 本地话术 → 缓存 → 熔断 → 远程额度 → 远程 → 输出复检。任一步拒答即短路，**不发远程、不消耗平台额度**。
+- **准入顺序**：通道开启 → 登录 → 角色 → 服务时段 → 输入敏感词 → 个人频次（分钟 / 日）→ 会话轮次 → 本地话术 → 缓存 → 熔断 → 远程额度 → 远程 → 输出复检。任一步拒答即短路，**不发远程、不消耗平台额度**；被敏感词拦下的提问**不扣个人次数**，用户打错字不算一次咨询。
 - **敏感词动作**：`BLOCK` 拒答并给自定义话术；`WARN` 只记录不拦人；`ALLOW` 显式豁免（优先级最高，连内置词表一起跳过）。`MASK`（脱敏替换）本批未做。
-- **落库**：`sys_cs_channel_fence`（每租户每通道一行，缺行按出厂值惰性补齐）、`sys_cs_sensitive_word`（只存租户自定义词，内置词在代码里）；`sys_faq_phrase` 增加 `category / channel_scope` 两列备用。
+- **落库**：`sys_cs_channel_fence`（每租户每通道一行，缺行按出厂值惰性补齐）、`sys_cs_sensitive_word`（只存租户自定义词，内置词在代码里）；`sys_faq_phrase` 的 `category` 用于列表分组，`channel_scope` 决定话术在哪个通道命中（空=全通道）。
 - **管理接口**（需权限码 `cs:setting`，仅管理员默认持有）：
 
 | 接口 | 用途 |
@@ -96,7 +96,7 @@ LITEERP_FAQ_APP_SECRET=<对应的 appSecret>
 | `GET /api/cs/admin/sensitive-words` | 租户自定义词列表，可按 `category` / `keyword` 过滤 |
 | `POST /api/cs/admin/sensitive-words` | 新增或修改；词条入库前归一化，同词同渠道不许重复 |
 | `DELETE /api/cs/admin/sensitive-words/{id}` | 删除 |
-| `POST /api/cs/admin/sensitive-words/check` | 发版前自测：返回命中的词、动作与来源（TENANT / BUILTIN），不改配置 |
+| `POST /api/cs/admin/sensitive-words/check` | 发版前自测：全量返回命中的词、动作与来源（TENANT / BUILTIN），不改配置 |
 
 出厂值：站内与移动端开放、必须登录、不限角色、7×24、每人每分钟 20 次、每天 300 次、单会话不限轮次；OpenAPI 默认关闭。围栏关掉时前端连悬浮窗入口都不显示，避免用户点了没反应。
 

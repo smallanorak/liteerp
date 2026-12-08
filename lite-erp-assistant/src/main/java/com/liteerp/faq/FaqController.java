@@ -92,7 +92,7 @@ public class FaqController {
     @GetMapping("/status")
     public Result<Map<String, Object>> status(@RequestParam(required = false) String channel) {
         FaqConfig config = configService.effective();
-        String effectiveChannel = channel == null || channel.isBlank() ? CsFence.WEB_WIDGET : channel;
+        String effectiveChannel = channelOf(channel);
         CsGateService.Result gate = gateService.inspect(effectiveChannel);
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("enabled", config.enabled() || config.localPhraseEnabled());
@@ -126,7 +126,7 @@ public class FaqController {
     @PostMapping("/ask")
     public Result<FaqAskResult> ask(@Valid @RequestBody FaqAskRequest request) {
         String channel = channelOf(request.channel());
-        CsGateService.Result gate = gateService.check(channel, request.sessionId());
+        CsGateService.Result gate = gateService.admit(channel);
         if (!gate.allowed()) {
             log.info("[cs] 准入被拒 channel={} reason={} 摘要={}", gate.channel(), gate.reason(),
                     snippet(request.question()));
@@ -135,11 +135,19 @@ public class FaqController {
 
         FaqGuard.GuardResult input = guard.checkQuestion(request.question(), channel);
         if (!input.allowed()) {
+            // 被词拦下不扣次数：拦住的是内容，不该算用户用掉一次咨询
             log.info("[faq] 问题被护栏拦截 verdict={} 摘要={}", input.verdict(), snippet(request.question()));
             return Result.ok(rejected(input));
         }
 
-        FaqAnswerService.Decision decision = answerService.decide(request.question());
+        CsGateService.Result quota = gateService.consume(channel, request.sessionId());
+        if (!quota.allowed()) {
+            log.info("[cs] 额度被拒 channel={} reason={} 摘要={}", quota.channel(), quota.reason(),
+                    snippet(request.question()));
+            return Result.ok(new FaqAskResult("FALLBACK", quota.reply(), currentTraceId(), 0, null));
+        }
+
+        FaqAnswerService.Decision decision = answerService.decide(request.question(), channel);
         if (decision.local()) {
             log.info("[faq] 本地作答 reason={} 摘要={}", decision.reason(), snippet(request.question()));
             return Result.ok(localChecked(decision.result(), channel));
@@ -165,7 +173,7 @@ public class FaqController {
     public SseEmitter askStream(@Valid @RequestBody FaqAskRequest request) {
         SseEmitter emitter = new SseEmitter(STREAM_TIMEOUT_MS);
         String channel = channelOf(request.channel());
-        CsGateService.Result gate = gateService.check(channel, request.sessionId());
+        CsGateService.Result gate = gateService.admit(channel);
         if (!gate.allowed()) {
             log.info("[cs] 流式准入被拒 channel={} reason={} 摘要={}", gate.channel(), gate.reason(),
                     snippet(request.question()));
@@ -182,7 +190,15 @@ public class FaqController {
             return emitter;
         }
 
-        FaqAnswerService.Decision decision = answerService.decide(request.question());
+        CsGateService.Result quota = gateService.consume(channel, request.sessionId());
+        if (!quota.allowed()) {
+            log.info("[cs] 流式额度被拒 channel={} reason={} 摘要={}", quota.channel(), quota.reason(),
+                    snippet(request.question()));
+            streamExecutor.execute(TraceContext.wrap(() -> sendSynthetic(emitter, quota.reply(), "FALLBACK", null)));
+            return emitter;
+        }
+
+        FaqAnswerService.Decision decision = answerService.decide(request.question(), channel);
         if (decision.local()) {
             // 本地话术 / 缓存 / 限流 / 熔断：一样用 SSE 回，前端不必区分来源
             log.info("[faq] 流式本地作答 reason={} 摘要={}", decision.reason(), snippet(request.question()));

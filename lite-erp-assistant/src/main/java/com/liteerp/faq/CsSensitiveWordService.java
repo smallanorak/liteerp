@@ -89,6 +89,47 @@ public class CsSensitiveWordService implements WordChecker {
         return block != null ? block : warn;
     }
 
+    /**
+     * 全量命中：检测接口用，运营要看到"这段话到底踩了哪几个词"，而不是只看到最强的那条。
+     *
+     * <p>顺序仍是 ALLOW → BLOCK → WARN，和运行期口径一致；同一词条只出一次。</p>
+     */
+    static List<Hit> hitsIn(List<CsSensitiveWord> words, String normalizedText, String channel, Scope scope) {
+        List<Hit> allowed = new ArrayList<>();
+        List<Hit> blocked = new ArrayList<>();
+        List<Hit> warned = new ArrayList<>();
+        if (words == null || words.isEmpty() || normalizedText == null || normalizedText.isBlank()) {
+            return List.of();
+        }
+        for (CsSensitiveWord entry : words) {
+            if (!entry.enabled() || !entry.appliesTo(scope) || !entry.appliesToChannel(channel)) {
+                continue;
+            }
+            String word = entry.word();
+            if (word == null || word.isEmpty() || !normalizedText.contains(word)) {
+                continue;
+            }
+            Hit hit = new Hit(word, entry.category(), entry.action(), entry.effectiveReply());
+            if (hit.exempt()) {
+                allowed.add(hit);
+            } else if (hit.blocked()) {
+                blocked.add(hit);
+            } else {
+                warned.add(hit);
+            }
+        }
+        List<Hit> all = new ArrayList<>(allowed.size() + blocked.size() + warned.size());
+        all.addAll(allowed);
+        all.addAll(blocked);
+        all.addAll(warned);
+        return all;
+    }
+
+    /** 全量命中，供管理端检测用。 */
+    public List<Hit> checkAll(String text, String channel, Scope scope) {
+        return hitsIn(snapshot(tenantId()), text, channel, scope);
+    }
+
     // ==================== 维护 ====================
 
     public List<CsSensitiveWord> list() {
@@ -109,7 +150,7 @@ public class CsSensitiveWordService implements WordChecker {
         String category = normalizeCategory(command.category());
         String action = normalizeAction(command.action());
         String scope = normalizeScope(command.scope());
-        String channelScope = command.channelScope() == null ? "" : command.channelScope().trim().toUpperCase();
+        String channelScope = normalizeChannelScope(command.channelScope());
         Long id = command.id();
 
         // 查重必须排除"正在编辑的这一行"：否则打开编辑框什么都不改直接保存也会报"已存在"
@@ -236,6 +277,28 @@ public class CsSensitiveWordService implements WordChecker {
             }
         }
         throw BizException.of(ErrorCode.PARAM_ERROR, "作用范围只支持 INPUT / OUTPUT / BOTH：" + scope);
+    }
+
+    /** 通道范围支持逗号分隔；只接受已知通道，避免写入拼错的编码后"配了但永远不生效"。 */
+    private static String normalizeChannelScope(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return "";
+        }
+        List<String> channels = new ArrayList<>();
+        for (String part : raw.split("[,，]")) {
+            String value = part.trim().toUpperCase();
+            if (value.isEmpty()) {
+                continue;
+            }
+            if (!CsFence.CHANNELS.contains(value)) {
+                throw BizException.of(ErrorCode.PARAM_ERROR,
+                        "未知通道：" + part + "，可选 " + String.join("/", CsFence.CHANNELS) + "，留空表示全部");
+            }
+            if (!channels.contains(value)) {
+                channels.add(value);
+            }
+        }
+        return String.join(",", channels);
     }
 
     private static String blankToNull(String value) {

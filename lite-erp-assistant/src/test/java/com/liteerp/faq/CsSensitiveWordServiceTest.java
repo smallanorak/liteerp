@@ -75,4 +75,15 @@ class CsSensitiveWordServiceTest {
         assertThat(CsSensitiveWordService.hitIn(List.of(word("虚开发票", CsSensitiveWord.ACT_BLOCK,
                 CsSensitiveWord.SCOPE_BOTH, "")), "如何创建采购订单", null, WordChecker.Scope.INPUT)).isNull();
     }
+
+    @Test
+    void 全量检测返回所有命中而不是只给最强的一条() {
+        var hits = CsSensitiveWordService.hitsIn(
+                List.of(word("虚开发票", CsSensitiveWord.ACT_BLOCK, CsSensitiveWord.SCOPE_BOTH, ""),
+                        word("内部价", CsSensitiveWord.ACT_WARN, CsSensitiveWord.SCOPE_BOTH, "")),
+                "把内部价写进虚开发票里", null, WordChecker.Scope.INPUT);
+        assertThat(hits).hasSize(2);
+        assertThat(hits.get(0).blocked()).isTrue();
+        assertThat(hits.get(1).action()).isEqualTo(CsSensitiveWord.ACT_WARN);
+    }
 }
