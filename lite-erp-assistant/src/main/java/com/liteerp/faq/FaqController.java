@@ -109,7 +109,10 @@ public class FaqController {
         data.put("circuitFailures", answerService.breakerFailures());
         // 围栏结果：入口是否显示、现在能不能问、还剩几次，都由它决定
         data.put("channel", gate.channel());
-        data.put("channelEnabled", gate.allowed());
+        // channelEnabled 只表示"这个通道开没开"，不把时段/额度/角色算进来：
+        // 否则用户刚问快了几次，状态一刷就把整个悬浮窗藏掉，连"先歇一分钟"都看不到
+        data.put("channelEnabled", gate.fence().enabled());
+        data.put("allowed", gate.allowed());
         data.put("fenceReason", gate.reason());
         data.put("fenceReply", gate.reply());
         data.put("remainingToday", gate.remainingToday());
@@ -139,7 +142,7 @@ public class FaqController {
         FaqAnswerService.Decision decision = answerService.decide(request.question());
         if (decision.local()) {
             log.info("[faq] 本地作答 reason={} 摘要={}", decision.reason(), snippet(request.question()));
-            return Result.ok(decision.result());
+            return Result.ok(localChecked(decision.result(), channel));
         }
 
         try {
@@ -183,7 +186,7 @@ public class FaqController {
         if (decision.local()) {
             // 本地话术 / 缓存 / 限流 / 熔断：一样用 SSE 回，前端不必区分来源
             log.info("[faq] 流式本地作答 reason={} 摘要={}", decision.reason(), snippet(request.question()));
-            FaqAskResult local = decision.result();
+            FaqAskResult local = localChecked(decision.result(), channel);
             streamExecutor.execute(TraceContext.wrap(
                     () -> sendSynthetic(emitter, local.answer(), local.source(), local.traceId())));
             return emitter;
@@ -305,6 +308,21 @@ public class FaqController {
         return new FaqAskResult("FALLBACK", guardResult.reply(), currentTraceId(), 0, null);
     }
 
+    /**
+     * 本地话术也要过输出复检。
+     *
+     * <p>话术是管理员写的，但"管理员配置的内容"和"可以发给终端用户的内容"是两件事：
+     * 租户要是把违规表述写进话术，输出侧不该原样放出去。命中就换成拒答话术，不吞掉这一问。</p>
+     */
+    private FaqAskResult localChecked(FaqAskResult local, String channel) {
+        FaqGuard.GuardResult output = guard.checkAnswer(local.answer(), channel);
+        if (output.allowed()) {
+            return local;
+        }
+        log.warn("[faq] 本地答案被护栏替换 verdict={} source={}", output.verdict(), local.source());
+        return new FaqAskResult("FALLBACK", output.reply(), local.traceId(), local.costMs(), null);
+    }
+
     private String readField(String json, String field) {
         if (json == null || json.isBlank()) {
             return null;
@@ -332,9 +350,18 @@ public class FaqController {
         return text.length() <= 24 ? text : text.substring(0, 24) + "…";
     }
 
-    /** 通道缺省为站内悬浮窗；未知通道按站内处理，避免前端漏传就完全不能问。 */
+    /**
+     * 通道缺省为站内悬浮窗；未知通道也回落到站内。
+     *
+     * <p>必须做白名单校验：围栏按通道取行，未知值会拿到"出厂开放"的默认围栏，
+     * 还会绕过只在特定通道生效的词——等于给了一个改字符串就绕开限制的口子。</p>
+     */
     private static String channelOf(String channel) {
-        return channel == null || channel.isBlank() ? CsFence.WEB_WIDGET : channel.trim().toUpperCase();
+        if (channel == null || channel.isBlank()) {
+            return CsFence.WEB_WIDGET;
+        }
+        String value = channel.trim().toUpperCase();
+        return CsFence.CHANNELS.contains(value) ? value : CsFence.WEB_WIDGET;
     }
 
     /** 内部标记：SSE 客户端断开时中断透传。 */

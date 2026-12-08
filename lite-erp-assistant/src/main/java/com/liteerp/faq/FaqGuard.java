@@ -1,5 +1,8 @@
 package com.liteerp.faq;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.util.List;
 
 /**
@@ -10,7 +13,7 @@ import java.util.List;
  *
  * <p>三类判定，顺序固定：
  * <ol>
- *   <li>敏感词命中 → 拒答（安全优先，任何业务词都不豁免）；</li>
+ *   <li>敏感词命中 → 拒答（优先级最高，只有显式 ALLOW 能豁免）；</li>
  *   <li>命中业务词 → 放行（先判业务词，避免"采购合同范本"这类混合问题被误杀）；</li>
  *   <li>命中非业务词，或问题短到无法承载业务语义 → 拒答。</li>
  * </ol>
@@ -22,6 +25,8 @@ import java.util.List;
  * 一起跳过——运营明确说过"这个词在本租户没问题"，就不该再被内置词表二次拦下。</p>
  */
 public final class FaqGuard {
+
+    private static final Logger log = LoggerFactory.getLogger(FaqGuard.class);
 
     /** 判定结果。 */
     public enum Verdict {
@@ -89,6 +94,10 @@ public final class FaqGuard {
             if (hit != null) {
                 if (hit.blocked()) {
                     return new GuardResult(Verdict.SENSITIVE, hit.reply());
+                }
+                if (hit.warned()) {
+                    // WARN 的价值全在这条日志：先看一周误杀量，再决定要不要升级成 BLOCK
+                    log.info("[cs] 命中观察词 category={} channel={}", hit.category(), channel);
                 }
                 exempt = hit.exempt();
             }

@@ -110,17 +110,24 @@ public class CsSensitiveWordService implements WordChecker {
         String action = normalizeAction(command.action());
         String scope = normalizeScope(command.scope());
         String channelScope = command.channelScope() == null ? "" : command.channelScope().trim().toUpperCase();
+        Long id = command.id();
 
-        List<String> existing = jdbcTemplate.queryForList("""
-                SELECT word FROM sys_cs_sensitive_word
+        // 查重必须排除"正在编辑的这一行"：否则打开编辑框什么都不改直接保存也会报"已存在"
+        List<Map<String, Object>> existing = jdbcTemplate.queryForList("""
+                SELECT id, word FROM sys_cs_sensitive_word
                 WHERE tenant_id = ? AND channel_scope = ? AND deleted = 0
-                """, String.class, tenantId, channelScope);
-        if (existing.contains(normalized)) {
-            throw BizException.of(ErrorCode.PARAM_ERROR, "该词条已存在：" + display);
+                """, tenantId, channelScope);
+        for (Map<String, Object> row : existing) {
+            Long rowId = asLong(row.get("id"));
+            if (id != null && id.equals(rowId)) {
+                continue;
+            }
+            if (normalized.equals(asString(row.get("word")))) {
+                throw BizException.of(ErrorCode.PARAM_ERROR, "该词条已存在：" + display);
+            }
         }
 
         LocalDateTime now = LocalDateTime.now();
-        Long id = command.id();
         if (id == null) {
             jdbcTemplate.update("""
                     INSERT INTO sys_cs_sensitive_word (id, tenant_id, word, display_word, category, action,

@@ -75,7 +75,7 @@ LITEERP_FAQ_APP_SECRET=<对应的 appSecret>
 - `POST /api/faq/ask/stream` SSE 流式问答，透传 `start / delta / done / error`
 - `POST /api/faq/feedback` 有用 / 无用反馈
 - `GET /api/faq/status` 助手状态（前端据此决定是否展示入口、用哪套欢迎语）
-- `GET /api/cs/status` 同上，带 `channel` 时额外返回该通道的围栏结论（下面 2.4）
+- `GET /api/cs/status` 同上，带 `channel` 时额外返回该通道的围栏结论：`channelEnabled` 只看通道开关，`allowed` 表示此刻是否放行（时段、角色、频次都会影响它），`fenceReason` / `fenceReply` 给出原因与话术，`remainingToday` 是今日剩余次数。
 
 `/api/cs/**` 是 `/api/faq/**` 的别名，请求与响应完全一致；新代码用 `/api/cs`，老链接继续可用。
 

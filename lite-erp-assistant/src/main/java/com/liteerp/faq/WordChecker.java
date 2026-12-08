@@ -31,6 +31,11 @@ public interface WordChecker {
         public boolean exempt() {
             return "ALLOW".equalsIgnoreCase(action);
         }
+
+        /** 观察词：只记日志不拦人，用来先摸清误杀范围再决定是否升级为 BLOCK。 */
+        public boolean warned() {
+            return "WARN".equalsIgnoreCase(action);
+        }
     }
 
     /**

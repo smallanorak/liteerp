@@ -58,7 +58,11 @@ public class CsGateService {
         }
 
         static Result deny(String reason, String reply, CsFence fence, String channel) {
-            return new Result(false, reason, reply, fence, channel, 0);
+            return deny(reason, reply, fence, channel, 0);
+        }
+
+        static Result deny(String reason, String reply, CsFence fence, String channel, int remainingToday) {
+            return new Result(false, reason, reply, fence, channel, remainingToday);
         }
     }
 
@@ -116,17 +120,26 @@ public class CsGateService {
         }
 
         long user = userId == null ? 0L : userId;
-        int limitPerMinute = fence.userPerMinute();
-        if (consume && limitPerMinute > 0 && !acquireMinute(tenantId + ":" + user, limitPerMinute)) {
-            return Result.deny(REASON_USER_RATE,
-                    "问得有点快，先歇一分钟。这期间常见问题我仍然可以直接答。", fence, key);
-        }
-
         int limitPerDay = fence.userPerDay();
         int used = limitPerDay > 0 ? currentDayCount(tenantId, user) : 0;
-        if (consume && limitPerDay > 0 && used >= limitPerDay) {
+
+        int limitPerMinute = fence.userPerMinute();
+        if (limitPerMinute > 0) {
+            // 探测与消耗分开：状态接口不能因为"看一眼"就占掉一格额度
+            boolean over = consume
+                    ? !acquireMinute(tenantId + ":" + user, limitPerMinute)
+                    : minuteWindowFull(tenantId + ":" + user, limitPerMinute);
+            if (over) {
+                // 被分钟限额挡住时当前这次没扣日额度，剩余次数要如实报给前端
+                int left = limitPerDay > 0 ? Math.max(0, limitPerDay - used) : -1;
+                return Result.deny(REASON_USER_RATE,
+                        "问得有点快，先歇一分钟。这期间常见问题我仍然可以直接答。", fence, key, left);
+            }
+        }
+
+        if (limitPerDay > 0 && used >= limitPerDay) {
             return Result.deny(REASON_USER_DAILY, "今天的提问次数用完了，明天再来。急事可以走「意见反馈」。",
-                    fence, key);
+                    fence, key, 0);
         }
         int remaining = limitPerDay > 0 ? Math.max(0, limitPerDay - used - (consume ? 1 : 0)) : -1;
 
@@ -140,11 +153,16 @@ public class CsGateService {
         if (!consume) {
             return Result.allow(fence, key, remaining);
         }
-        // 只有真正放行才计数：被敏感词拦住的问题不该消耗用户的次数
+        // 计数发生在护栏之前：顺序是围栏 → 敏感词，所以被词拦下的问题也算一次提问。
+        // 这是"先限额再审内容"的取舍：宁可多扣一次，也不让刷敏感词的人绕过频次限制
         if (limitPerDay > 0) {
             increaseDayCount(tenantId, user);
         }
         if (maxRounds > 0 && sessionId != null && !sessionId.isBlank()) {
+            if (sessionRounds.size() > 5000) {
+                // 会话 id 由前端生成，不清理会随浏览器数量无限长；这里只做粗粒度兜底
+                sessionRounds.clear();
+            }
             sessionRounds.merge(tenantId + ":" + sessionId, 1, Integer::sum);
         }
         return Result.allow(fence, key, remaining);
@@ -162,6 +180,15 @@ public class CsGateService {
     private boolean acquireMinute(String key, int limit) {
         long now = System.currentTimeMillis();
         long floor = now - 60_000L;
+        if (minuteWindows.size() > 5000) {
+            // 空闲用户的队列早已清空，键却还在；量大了顺手把空队列摘掉
+            minuteWindows.entrySet().removeIf(entry -> {
+                Deque<Long> window = entry.getValue();
+                synchronized (window) {
+                    return window.isEmpty();
+                }
+            });
+        }
         Deque<Long> window = minuteWindows.computeIfAbsent(key, k -> new ArrayDeque<>());
         synchronized (window) {
             while (!window.isEmpty() && window.peekFirst() < floor) {
@@ -172,6 +199,21 @@ public class CsGateService {
             }
             window.addLast(now);
             return true;
+        }
+    }
+
+    /** 只读判断：这一分钟的窗口是否已经排满。会顺手清掉过期时间戳，但不加入新记录。 */
+    private boolean minuteWindowFull(String key, int limit) {
+        long floor = System.currentTimeMillis() - 60_000L;
+        Deque<Long> window = minuteWindows.get(key);
+        if (window == null) {
+            return false;
+        }
+        synchronized (window) {
+            while (!window.isEmpty() && window.peekFirst() < floor) {
+                window.pollFirst();
+            }
+            return window.size() >= limit;
         }
     }
 

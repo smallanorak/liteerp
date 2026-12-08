@@ -130,7 +130,7 @@
             <template #default="{ row }">{{ row.scope === 'BOTH' ? '输入+输出' : row.scope === 'INPUT' ? '仅输入' : '仅输出' }}</template>
           </el-table-column>
           <el-table-column label="通道" width="140">
-            <template #default="{ row }">{{ row.channelScope || '全部' }}</template>
+            <template #default="{ row }">{{ channelsText(row.channelScope) }}</template>
           </el-table-column>
           <el-table-column prop="reply" label="命中话术" min-width="200" show-overflow-tooltip />
           <el-table-column label="状态" width="90" align="center">
@@ -166,7 +166,7 @@
             <template #default="{ row }">{{ row.requireLogin ? '必须登录' : '不限' }}</template>
           </el-table-column>
           <el-table-column prop="allowedRoles" label="角色白名单" min-width="140">
-            <template #default="{ row }">{{ row.allowedRoles || '不限' }}</template>
+            <template #default="{ row }">{{ rolesText(row.allowedRoles) }}</template>
           </el-table-column>
           <el-table-column label="服务时段" width="120">
             <template #default="{ row }">{{ row.serviceFrom ? `${row.serviceFrom}–${row.serviceTo}` : '7×24' }}</template>
@@ -236,16 +236,16 @@
         </el-form-item>
         <el-form-item label="动作">
           <el-radio-group v-model="wordForm.action">
-            <el-radio-button label="BLOCK" />
-            <el-radio-button label="WARN" />
-            <el-radio-button label="ALLOW" />
+            <el-radio-button value="BLOCK">拦截</el-radio-button>
+            <el-radio-button value="WARN">仅记录</el-radio-button>
+            <el-radio-button value="ALLOW">豁免</el-radio-button>
           </el-radio-group>
         </el-form-item>
         <el-form-item label="作用范围">
           <el-radio-group v-model="wordForm.scope">
-            <el-radio-button label="BOTH" />
-            <el-radio-button label="INPUT" />
-            <el-radio-button label="OUTPUT" />
+            <el-radio-button value="BOTH">输入+输出</el-radio-button>
+            <el-radio-button value="INPUT">仅输入</el-radio-button>
+            <el-radio-button value="OUTPUT">仅输出</el-radio-button>
           </el-radio-group>
         </el-form-item>
         <el-form-item label="适用通道">
@@ -659,6 +659,31 @@ async function saveFence() {
 
 function channelText(channel) {
   return { WEB_WIDGET: '站内悬浮窗', MOBILE_WEB: '移动端 H5', OPENAPI: '对外 OpenAPI' }[channel] || channel
+}
+
+/** 逗号分隔的通道转中文；空表示全部通道。 */
+function channelsText(scope) {
+  if (!scope) {
+    return '全部'
+  }
+  return scope.split(',').filter(Boolean).map(channelText).join('、')
+}
+
+/** 角色 code 转中文；未知 code 原样保留，避免把自定义角色显示成空白。 */
+function rolesText(roles) {
+  if (!roles) {
+    return '不限'
+  }
+  const names = {
+    ADMIN: '系统管理员',
+    DEPT_MANAGER: '部门经理',
+    PURCHASER: '采购员',
+    SALES: '销售员',
+    WAREHOUSE: '仓管员',
+    FINANCE: '财务',
+    VIEWER: '演示访客'
+  }
+  return roles.split(/[,，]/).filter(Boolean).map((code) => names[code.trim()] || code.trim()).join('、')
 }
 
 function categoryText(category) {

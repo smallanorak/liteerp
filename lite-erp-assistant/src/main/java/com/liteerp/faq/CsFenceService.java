@@ -2,8 +2,11 @@ package com.liteerp.faq;
 
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.liteerp.common.context.TenantContext;
+import com.liteerp.common.exception.BizException;
+import com.liteerp.common.exception.ErrorCode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -59,6 +62,9 @@ public class CsFenceService {
 
     @Transactional(rollbackFor = Exception.class)
     public void save(CsFence fence, Long userId) {
+        if (!CsFence.CHANNELS.contains(fence.channel())) {
+            throw BizException.of(ErrorCode.PARAM_ERROR, "未知通道：" + fence.channel());
+        }
         long tenantId = tenantId();
         ensureDefaults(tenantId, userId);
         LocalDateTime now = LocalDateTime.now();
@@ -120,7 +126,7 @@ public class CsFenceService {
                     asString(row.get("service_to")),
                     asInt(row.get("user_per_minute"), 20),
                     asInt(row.get("user_per_day"), 300),
-                    asInt(row.get("max_rounds"), 20),
+                    asInt(row.get("max_rounds"), 0),
                     asBoolean(row.get("allow_remote")),
                     asBoolean(row.get("allow_stream")),
                     asBoolean(row.get("allow_feedback")),
@@ -140,20 +146,25 @@ public class CsFenceService {
                 continue;
             }
             CsFence fence = CsFence.defaults(channel);
-            jdbcTemplate.update("""
-                    INSERT INTO sys_cs_channel_fence (id, tenant_id, channel, enabled, require_login,
-                        allowed_roles, service_from, service_to, user_per_minute, user_per_day, max_rounds,
-                        allow_remote, allow_stream, allow_feedback, fence_reply, created_at, updated_at,
-                        created_by, updated_by, deleted)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
-                    """,
-                    IdWorker.getId(), tenantId, fence.channel(),
-                    fence.enabled() ? 1 : 0, fence.requireLogin() ? 1 : 0, fence.allowedRoles(),
-                    fence.serviceFrom(), fence.serviceTo(), fence.userPerMinute(), fence.userPerDay(),
-                    fence.maxRounds(), fence.allowRemote() ? 1 : 0, fence.allowStream() ? 1 : 0,
-                    fence.allowFeedback() ? 1 : 0, fence.fenceReply(),
-                    Timestamp.valueOf(now), Timestamp.valueOf(now), userId, userId);
-            log.info("[cs] 补齐通道围栏 tenant={} channel={}", tenantId, channel);
+            try {
+                jdbcTemplate.update("""
+                        INSERT INTO sys_cs_channel_fence (id, tenant_id, channel, enabled, require_login,
+                            allowed_roles, service_from, service_to, user_per_minute, user_per_day, max_rounds,
+                            allow_remote, allow_stream, allow_feedback, fence_reply, created_at, updated_at,
+                            created_by, updated_by, deleted)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+                        """,
+                        IdWorker.getId(), tenantId, fence.channel(),
+                        fence.enabled() ? 1 : 0, fence.requireLogin() ? 1 : 0, fence.allowedRoles(),
+                        fence.serviceFrom(), fence.serviceTo(), fence.userPerMinute(), fence.userPerDay(),
+                        fence.maxRounds(), fence.allowRemote() ? 1 : 0, fence.allowStream() ? 1 : 0,
+                        fence.allowFeedback() ? 1 : 0, fence.fenceReply(),
+                        Timestamp.valueOf(now), Timestamp.valueOf(now), userId, userId);
+                log.info("[cs] 补齐通道围栏 tenant={} channel={}", tenantId, channel);
+            } catch (DuplicateKeyException ex) {
+                // 两个请求同时首次访问同一租户：唯一索引挡住重复，这一行当已存在即可
+                log.debug("[cs] 通道围栏已由并发请求补齐 tenant={} channel={}", tenantId, channel);
+            }
         }
     }
 
