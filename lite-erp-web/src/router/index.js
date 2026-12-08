@@ -76,11 +76,40 @@ const routes = [
     meta: { title: '对账单打印' }
   },
   {
-    // 移动端查询：仓管/业务在手机或扫码枪上查库存、看临期，不带后台侧边栏
+    // 移动端现场作业：独立布局，不带后台侧边栏；/m 是入口，旧书签仍可用
     path: '/m',
-    name: 'mobileStock',
-    component: () => import('../views/mobile/MobileStock.vue'),
-    meta: { title: '移动查询' }
+    component: () => import('../layout/MobileLayout.vue'),
+    children: [
+      { path: '', name: 'mobileHome', component: () => import('../views/mobile/Home.vue'), meta: { title: '移动首页' } },
+      { path: 'stock', name: 'mobileStock', component: () => import('../views/mobile/Stock.vue'), meta: { title: '移动库存' } },
+      { path: 'scan', name: 'mobileScan', component: () => import('../views/mobile/Scan.vue'), meta: { title: '扫码' } },
+      { path: 'tasks', name: 'mobileTasks', component: () => import('../views/mobile/Tasks.vue'), meta: { title: '移动待办' } },
+      {
+        path: 'receive',
+        name: 'mobileReceive',
+        component: () => import('../views/mobile/DocList.vue'),
+        meta: { title: '待收货', perm: 'pur:receipt', docType: 'receive' }
+      },
+      {
+        path: 'receive/:id',
+        name: 'mobileReceiveDetail',
+        component: () => import('../views/mobile/DocDetail.vue'),
+        meta: { title: '收货核对', perm: 'pur:receipt', docType: 'receive' }
+      },
+      {
+        path: 'ship',
+        name: 'mobileShip',
+        component: () => import('../views/mobile/DocList.vue'),
+        meta: { title: '待发货', perm: 'sal:shipment', docType: 'ship' }
+      },
+      {
+        path: 'ship/:id',
+        name: 'mobileShipDetail',
+        component: () => import('../views/mobile/DocDetail.vue'),
+        meta: { title: '发货核对', perm: 'sal:shipment', docType: 'ship' }
+      },
+      { path: 'me', name: 'mobileMe', component: () => import('../views/mobile/Me.vue'), meta: { title: '我的' } }
+    ]
   },
   { path: '/:pathMatch(.*)*', redirect: '/dashboard' }
 ]
