@@ -471,6 +471,10 @@ html[data-theme='dark'] .aside {
 
 .user-name {
   font-size: 13px;
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--lite-text-secondary);
 }
 
@@ -502,6 +506,16 @@ html[data-theme='dark'] .aside {
   padding: 0;
   overflow-y: auto;
   background: var(--lite-bg);
+}
+
+/* 窄屏优先让位：账套胶囊收起，用户名截断，避免顶栏挤到边界 */
+@media (max-width: 1400px) {
+  .tenant-chip {
+    display: none;
+  }
+  .user-name {
+    max-width: 72px;
+  }
 }
 
 .menu-label {
