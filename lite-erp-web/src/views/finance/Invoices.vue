@@ -363,7 +363,7 @@ onMounted(load)
   padding: 14px 16px;
 }
 .metric-label {
-  color: #6b7280;
+  color: var(--lite-text-muted);
   font-size: 13px;
 }
 .metric-value {

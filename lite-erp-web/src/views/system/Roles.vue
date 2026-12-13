@@ -162,7 +162,7 @@ onMounted(async () => {
 }
 .hint {
   margin: 0 0 14px;
-  color: #6b7280;
+  color: var(--lite-text-muted);
   font-size: 13px;
 }
 .role-card {

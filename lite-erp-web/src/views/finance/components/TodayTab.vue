@@ -64,7 +64,7 @@ function money(v) {
 
 <style scoped>
 .warn-text {
-  color: #e6a23c;
+  color: var(--lite-warning);
   font-weight: 600;
 }
 .today-grid {
@@ -74,20 +74,22 @@ function money(v) {
 }
 .today-item {
   padding: 14px 16px;
-  background: #f8fafc;
+  background: var(--lite-surface-2);
+  border: 1px solid var(--lite-border);
   border-radius: 8px;
 }
 .today-label {
-  color: #6b7280;
+  color: var(--lite-text-secondary);
   font-size: 13px;
 }
 .today-value {
   font-size: 22px;
   font-weight: 600;
   margin: 6px 0 2px;
+  color: var(--lite-text);
 }
 .today-sub {
-  color: #9ca3af;
+  color: var(--lite-text-muted);
   font-size: 12px;
 }
 .today-h {

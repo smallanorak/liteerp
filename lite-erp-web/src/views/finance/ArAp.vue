@@ -271,7 +271,7 @@ onMounted(load)
 }
 
 .aging-card {
-  background: #fff;
+  background: var(--lite-surface);
   border: 1px solid var(--lite-border);
   border-radius: 10px;
   padding: 12px 16px;
@@ -280,12 +280,13 @@ onMounted(load)
 
 .aging-card .label {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--lite-text-muted);
 }
 
 .aging-card .value {
   font-size: 18px;
   font-weight: 600;
   margin-top: 4px;
+  color: var(--lite-text);
 }
 </style>

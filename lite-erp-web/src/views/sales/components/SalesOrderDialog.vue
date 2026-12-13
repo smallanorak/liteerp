@@ -414,7 +414,7 @@ async function save() {
   margin-top: 2px;
   font-size: 12px;
   line-height: 1.4;
-  color: #9ca3af;
+  color: var(--lite-text-muted);
 }
 .floor-hint {
   margin-top: 2px;

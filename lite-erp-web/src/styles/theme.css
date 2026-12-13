@@ -26,6 +26,7 @@ html:root {
   /* ---------- 中性色 ---------- */
   --lite-bg: #f6f8fb;
   --lite-surface: #ffffff;
+  --lite-surface-2: #f8fafc;
   --lite-border: #e2e8f0;
   --lite-border-strong: #cbd5e1;
   --lite-text: #0f172a;
@@ -170,6 +171,7 @@ html[data-theme='dark'] {
 
   --lite-bg: #0b1120;
   --lite-surface: #121a2b;
+  --lite-surface-2: #16203a;
   --lite-border: #243044;
   --lite-border-strong: #334155;
   --lite-text: #e2e8f0;

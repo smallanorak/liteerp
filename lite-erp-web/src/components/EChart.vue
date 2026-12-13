@@ -26,9 +26,17 @@ const props = defineProps({
 const host = ref(null)
 let chart = null
 let observer = null
+let themeObserver = null
+
+/** 跟随应用主题：暗色下用 ECharts 内置 dark 主题，否则坐标轴文字在深底上看不清 */
+function echartsTheme() {
+  return document.documentElement.dataset.theme === 'dark' ? 'dark' : undefined
+}
 
 function render() {
-  if (chart && props.option) chart.setOption(props.option, true)
+  if (!chart || !props.option) return
+  // 背景交给页面控制，避免 dark 主题自带深色底与卡片底色打架
+  chart.setOption({ backgroundColor: 'transparent', ...props.option }, true)
 }
 
 function resize() {
@@ -39,8 +47,20 @@ function resize() {
   chart.resize()
 }
 
+/** 主题切换要重建实例：ECharts 的主题只能在 init 时指定 */
+function rebuild() {
+  if (!host.value) return
+  if (chart) {
+    chart.dispose()
+    chart = null
+  }
+  chart = echarts.init(host.value, echartsTheme())
+  render()
+  resize()
+}
+
 onMounted(() => {
-  chart = echarts.init(host.value)
+  chart = echarts.init(host.value, echartsTheme())
   render()
   window.addEventListener('resize', resize)
   // 图表常在 el-tab-pane 里：初始化时该 tab 还是 display:none，宽度为 0。
@@ -49,6 +69,11 @@ onMounted(() => {
     observer = new ResizeObserver(() => resize())
     observer.observe(host.value)
   }
+  // 深浅色切换后按新主题重画
+  themeObserver = new MutationObserver((records) => {
+    if (records.some((r) => r.attributeName === 'data-theme')) rebuild()
+  })
+  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
   // 首帧若已经在可见容器里，补一次，防止 init 时拿到的是过渡期的 0 宽
   nextTick(resize)
 })
@@ -60,6 +85,8 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', resize)
   if (observer) observer.disconnect()
   observer = null
+  if (themeObserver) themeObserver.disconnect()
+  themeObserver = null
   if (chart) chart.dispose()
   chart = null
 })

@@ -359,7 +359,7 @@ onMounted(async () => {
 
 .chip-op {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--lite-text-muted);
 }
 
 .chain {

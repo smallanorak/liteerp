@@ -286,18 +286,19 @@ onMounted(loadAll)
 
 <style scoped>
 .kpi {
-  background: #fff;
+  background: var(--lite-surface);
   border-radius: 10px;
   padding: 16px 18px;
-  border-left: 4px solid #409eff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  border: 1px solid var(--lite-border);
+  border-left: 4px solid var(--lite-primary);
+  box-shadow: var(--lite-shadow-sm);
 }
-.kpi.green { border-left-color: #67c23a; }
-.kpi.red { border-left-color: #f56c6c; }
-.kpi.orange { border-left-color: #e6a23c; }
+.kpi.green { border-left-color: var(--lite-success); }
+.kpi.red { border-left-color: var(--lite-danger); }
+.kpi.orange { border-left-color: var(--lite-warning); }
 .kpi.purple { border-left-color: #8e6cf0; }
-.kpi-label { color: #6b7280; font-size: 13px; }
-.kpi-value { font-size: 24px; font-weight: 600; margin: 6px 0 4px; }
-.kpi-sub { color: #9ca3af; font-size: 12px; }
+.kpi-label { color: var(--lite-text-secondary); font-size: 13px; }
+.kpi-value { font-size: 24px; font-weight: 600; margin: 6px 0 4px; color: var(--lite-text); }
+.kpi-sub { color: var(--lite-text-muted); font-size: 12px; }
 .scope-bar { margin-bottom: 12px; }
 </style>

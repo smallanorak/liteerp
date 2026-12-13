@@ -58,40 +58,42 @@ function money(v) {
 
 <style scoped>
 .kpi {
-  background: #fff;
+  background: var(--lite-surface);
   border-radius: 10px;
   padding: 16px 18px;
-  border-left: 4px solid #409eff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  border: 1px solid var(--lite-border);
+  border-left: 4px solid var(--lite-primary);
+  box-shadow: var(--lite-shadow-sm);
 }
 .kpi.red {
-  border-left-color: #f56c6c;
+  border-left-color: var(--lite-danger);
 }
 .kpi.orange {
-  border-left-color: #e6a23c;
+  border-left-color: var(--lite-warning);
 }
 .kpi.blue {
-  border-left-color: #409eff;
+  border-left-color: var(--lite-primary);
 }
 .kpi-label {
-  color: #6b7280;
+  color: var(--lite-text-secondary);
   font-size: 13px;
 }
 .kpi-value {
   font-size: 24px;
   font-weight: 600;
   margin: 6px 0 4px;
+  color: var(--lite-text);
 }
 .kpi-sub {
-  color: #9ca3af;
+  color: var(--lite-text-muted);
   font-size: 12px;
 }
 .aging-note {
   margin-top: 10px;
   padding: 8px 12px;
-  background: #fef0f0;
-  border-left: 3px solid #f56c6c;
-  color: #b45309;
+  background: var(--lite-danger-soft);
+  border-left: 3px solid var(--lite-danger);
+  color: var(--lite-danger);
   font-size: 13px;
 }
 </style>

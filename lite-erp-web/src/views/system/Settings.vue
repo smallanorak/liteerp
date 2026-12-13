@@ -247,6 +247,6 @@ async function downloadBackup() {
 .backup-latest {
   margin-top: 12px;
   font-size: 13px;
-  color: #6b7280;
+  color: var(--lite-text-muted);
 }
 </style>
