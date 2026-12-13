@@ -5,9 +5,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 /**
  * LiteERP 接入 FAQ Platform 的启动期配置。
  *
- * <p>接入方式已经改成「平台注册账号 → 申请 appId/appSecret → 后台配置调用」，
- * 正式凭据由管理员在「系统设置 → 智能助手接入」里填，落在 {@code sys_faq_config}，
- * 改完即时生效。这里的 {@code liteerp.faq.*} 只剩两个用途：</p>
+ * <p>接入凭据由运维在服务端下发：要么落在 {@code sys_faq_config}（库里有行就优先用它），
+ * 要么用这里的 {@code liteerp.faq.*} 环境变量兜底。ERP 后台不提供「接入配置」页面，
+ * 智能客服页只维护常用对话与敏感词。这里的配置有两个用途：</p>
  * <ol>
  *   <li>数据库还没有配置行时的兜底（全新部署、老环境升级都靠它先把助手跑起来）；</li>
  *   <li>加密 AppSecret 的根密钥 {@code secret-key}，这个必须走环境变量，不能落库。</li>

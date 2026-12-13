@@ -75,8 +75,8 @@ public class FaqAutoConfiguration {
     /**
      * 启动自检：把"问答为什么不通"提前到启动日志里说清楚。
      *
-     * <p>兜底配置仍指向 {@code localhost:8080} 时，说明这套环境从没在
-     * 「系统设置 → 智能助手」保存过配置——此时问答只会走本地话术或降级回复。
+     * <p>兜底配置仍指向 {@code localhost:8080} 时，说明这套环境还没有任何可用凭据
+     * （库里的 {@code sys_faq_config} 与环境变量都空）——此时问答只会走本地话术或降级回复。
      * 这条 WARN 不影响启动，但省掉一次"点了没反应，去翻三个配置文件"的排查。</p>
      */
     @Bean
@@ -90,7 +90,7 @@ public class FaqAutoConfiguration {
             if (baseUrl == null || baseUrl.isBlank() || baseUrl.contains("localhost")
                     || baseUrl.contains("127.0.0.1")) {
                 log.warn("智能助手兜底地址仍指向本机（liteerp.faq.base-url={}）："
-                        + "若尚未在「系统设置 → 智能助手」保存过配置，问答将走本地话术或降级回复", baseUrl);
+                        + "若库里与环境变量都没有凭据，问答将走本地话术或降级回复", baseUrl);
             } else if (!properties.hasCredential()) {
                 log.warn("智能助手已配置地址 {} 但缺少 appId/appSecret，问答将无法发起远程请求", baseUrl);
             }

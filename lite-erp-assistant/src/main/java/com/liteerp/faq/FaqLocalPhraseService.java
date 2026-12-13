@@ -84,8 +84,8 @@ public class FaqLocalPhraseService {
                             + "如果你还记得原密码，也可以走「修改密码」自己改，新密码至少 8 位。"),
             new Phrase("接入智能助手",
                     "接入智能助手,appkey,appsecret,appid怎么填,助手怎么配,faq平台怎么接",
-                    "由管理员到 FAQ 平台控制台注册账号，在「接入凭据」里申请 appId/appSecret（明文只显示一次），"
-                            + "再回「系统设置 → 智能助手接入」填服务地址、appId、appSecret 并保存，保存后立即生效。"),
+                    "凭据由运维在服务端配置（库里的 sys_faq_config 或环境变量），后台不再提供接入配置页；"
+                            + "日常只需要在「系统设置 → 智能客服」里维护常用对话和敏感词。接入方法见 docs/FAQ-INTEGRATION.md。"),
             new Phrase("意见反馈",
                     "意见反馈,提建议,反馈bug,怎么反馈,找人工,人工客服",
                     "右侧悬浮栏点「意见反馈」就能提交问题和建议，我们会看到；"

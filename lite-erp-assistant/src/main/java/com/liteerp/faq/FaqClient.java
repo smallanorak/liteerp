@@ -55,7 +55,8 @@ public class FaqClient {
     public FaqAskResult ask(FaqConfig config, String question, Integer topK, String sessionId) {
         requireReady(config);
         String body = askBody(question, topK, sessionId);
-        String json = execute(config, ASK, body);
+        // 同一次提问的重试共用一把幂等键：平台只会真算一次，超时重发不会重复消耗额度
+        String json = execute(config, ASK, body, idempotencyKey("ask"));
         return parseAskResult(json);
     }
 
@@ -75,7 +76,7 @@ public class FaqClient {
     public void feedback(FaqConfig config, String traceId, Long faqId, boolean useful, String remark) {
         requireReady(config);
         String body = feedbackBody(traceId, faqId, useful, remark);
-        execute(config, FEEDBACK, body);
+        execute(config, FEEDBACK, body, idempotencyKey("fb"));
     }
 
     /** 连通性测试：发一条固定的探测问题，返回耗时；失败抛 {@link FaqException}。 */
@@ -89,7 +90,7 @@ public class FaqClient {
 
     private void requireReady(FaqConfig config) {
         if (config == null || !config.remoteReady()) {
-            throw new FaqException("NOT_CONFIGURED", 0, "智能助手未接入，请先在系统设置里填写 appId 与 appSecret");
+            throw new FaqException("NOT_CONFIGURED", 0, "智能助手未接入，请联系管理员在服务端配置 FAQ 平台凭据");
         }
     }
 
@@ -128,11 +129,11 @@ public class FaqClient {
         }
     }
 
-    private String execute(FaqConfig config, String path, String body) {
+    private String execute(FaqConfig config, String path, String body, String idempotencyKey) {
         FaqException last = null;
         int attempts = Math.max(1, config.maxAttempts());
         for (int attempt = 1; attempt <= attempts; attempt++) {
-            HttpRequest request = signedRequest(config, path, body);
+            HttpRequest request = signedRequest(config, path, body, idempotencyKey);
             try {
                 HttpResponse<String> resp = http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
                 String respBody = resp.body() == null ? "" : resp.body();
@@ -159,14 +160,30 @@ public class FaqClient {
             }
 
             if (attempt < attempts) {
-                sleepQuietly(200L * (1L << (attempt - 1)));
+                // 平台还占着这把幂等键在算（409）：按官方建议等 1–2 秒再用同一个键试，抢跑只会继续 409
+                long backoff = "IDEMPOTENT409".equals(last.code()) ? 1500L : 200L * (1L << (attempt - 1));
+                sleepQuietly(backoff);
             }
         }
         throw last == null ? new FaqException("UNKNOWN", -1, "FAQ 请求失败") : last;
     }
 
-    /** 每次请求都重新签名：nonce 是防重放的一次性凭证，重试也必须换。 */
-    private HttpRequest signedRequest(FaqConfig config, String path, String body) {
+    /**
+     * 生成本次调用的幂等键：一次提问/一次反馈一个键，键内重试共用。
+     *
+     * <p>平台键空间是 {@code appId:endpoint:key}，字符集限定 {@code [A-Za-z0-9._:-]}、最长 64；
+     * 这里以 traceId 为种子（同一请求的 ERP 日志与平台日志能对上），没有 traceId 时退回随机 UUID。
+     * 用户改问题就是新的一次提问，由新的请求生成新键，不会拿回旧答案。</p>
+     */
+    private static String idempotencyKey(String prefix) {
+        String traceId = TraceContext.get();
+        String seed = (traceId == null || traceId.isBlank()) ? UUID.randomUUID().toString() : traceId;
+        String key = prefix + "-" + seed.replaceAll("[^A-Za-z0-9._:-]", "-");
+        return key.length() <= 64 ? key : key.substring(0, 64);
+    }
+
+    /** 每次请求都重新签名：nonce 是防重放的一次性凭证，重试也必须换；幂等键反过来，重试必须不换。 */
+    private HttpRequest signedRequest(FaqConfig config, String path, String body, String idempotencyKey) {
         String timestamp = String.valueOf(System.currentTimeMillis());
         String nonce = UUID.randomUUID().toString().replace("-", "");
         String signature = FaqSignature.sign(config.appId(), config.appSecret(), "POST", path, timestamp, nonce, body);
@@ -179,6 +196,9 @@ public class FaqClient {
                 .header("X-Timestamp", timestamp)
                 .header("X-Nonce", nonce)
                 .header("X-Signature", signature);
+        if (idempotencyKey != null) {
+            builder.header("Idempotency-Key", idempotencyKey);
+        }
         // 透传本端 traceId：签名不覆盖该头，加上不影响验签；FAQ 侧会复用它，
         // 这样 ERP 日志与 FAQ 日志是同一条链
         String traceId = TraceContext.get();
@@ -189,7 +209,8 @@ public class FaqClient {
     }
 
     private void executeStream(FaqConfig config, String path, String body, BiConsumer<String, String> consumer) {
-        HttpRequest request = signedRequest(config, path, body);
+        // 流式不支持幂等键（响应无法回放），重试由调用方换成普通接口
+        HttpRequest request = signedRequest(config, path, body, null);
         try {
             HttpResponse<InputStream> resp = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
             if (resp.statusCode() / 100 != 2) {

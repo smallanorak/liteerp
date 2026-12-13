@@ -53,7 +53,8 @@ liteerp:
   cors:
     allowed-origins: ${LITEERP_CORS_ORIGINS:http://localhost:5173,http://127.0.0.1:5173,http://localhost:8080}
   faq:
-    # 智能助手接入。正式凭据在「系统设置 → 智能助手接入」里配，落 sys_faq_config，改完即时生效；
+    # 智能助手接入。后台不再提供「接入配置」页：凭据由运维通过下面这些环境变量下发，
+    # 或直接写 sys_faq_config 配置行；一旦库里有配置行就以库为准，改完即时生效。
     # 下面这几项只在数据库还没有配置行时兜底（全新部署 / 老环境升级）。
     enabled: ${LITEERP_FAQ_ENABLED:true}
     base-url: ${LITEERP_FAQ_BASE_URL:}

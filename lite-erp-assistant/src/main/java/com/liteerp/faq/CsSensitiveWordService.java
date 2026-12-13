@@ -227,6 +227,25 @@ public class CsSensitiveWordService implements WordChecker {
 
         LocalDateTime now = LocalDateTime.now();
         if (id == null) {
+            // 唯一索引 (tenant_id, word, channel_scope) 不管 deleted，删掉的词如果直接 INSERT 会撞索引，
+            // 用户看到的是"编码已存在"这种对不上号的话。同词同渠道有墓碑行时把它复活，id 保持不变。
+            List<Map<String, Object>> tombstone = jdbcTemplate.queryForList("""
+                    SELECT id FROM sys_cs_sensitive_word
+                    WHERE tenant_id = ? AND word = ? AND channel_scope = ? AND deleted = 1
+                    """, tenantId, normalized, channelScope);
+            if (!tombstone.isEmpty()) {
+                jdbcTemplate.update("""
+                        UPDATE sys_cs_sensitive_word SET display_word = ?, category = ?, action = ?, scope = ?,
+                            reply = ?, enabled = ?, source = 'TENANT', updated_at = ?, updated_by = ?, deleted = 0
+                        WHERE id = ? AND tenant_id = ?
+                        """,
+                        display, category, action, scope, blankToNull(command.reply()),
+                        command.enabled() ? 1 : 0, Timestamp.valueOf(now), userId,
+                        asLong(tombstone.get(0).get("id")), tenantId);
+                cache.remove(tenantId);
+                log.info("[cs] 敏感词已恢复 tenant={} word={} by user={}", tenantId, display, userId);
+                return;
+            }
             jdbcTemplate.update("""
                     INSERT INTO sys_cs_sensitive_word (id, tenant_id, word, display_word, category, action,
                         scope, channel_scope, reply, source, enabled, created_at, updated_at,

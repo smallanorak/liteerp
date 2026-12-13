@@ -22,7 +22,7 @@ FAQ Platform（检索 + 兜底 + 反馈）
 
 配置分两层，**运行时以数据库为准**：
 
-1. **数据库（首选，热生效）**：`sys_faq_config` 表，按租户一行。管理员在「智能客服 → 接入配置」填写并保存，下一个请求即用新配置，**不需要重启**。AppSecret 落库前由 `FaqSecretCipher` 加密，接口只回掩码。
+1. **数据库（首选，热生效）**：`sys_faq_config` 表，按租户一行。ERP 后台**不提供接入配置页**（智能客服页只维护常用对话与敏感词），这一行由运维写入；改完下一个请求即用新配置，**不需要重启**。AppSecret 落库前由 `FaqSecretCipher` 加密，接口只回掩码；读写走 `GET/PUT /api/system/faq/config`（需 `sys:setting`），`POST /api/system/faq/config/test` 可当场验证连通性，供运维脚本或接口调试用。
 2. **yml / 环境变量（兜底）**：仅当库里没有该租户的配置行时生效（全新部署、老环境升级）。
 
 | 配置 | 环境变量 | 默认值 | 说明 |
@@ -39,11 +39,11 @@ FAQ Platform（检索 + 兜底 + 反馈）
 
 ### 2.1 线上接通四步（推荐）
 
-1. 用管理员登录 LiteERP → **智能客服 → 接入配置**（入口在左侧菜单，系统设置页里也有跳转）。
+1. 用管理员登录 LiteERP，拿到 Bearer Token（或直接用运维脚本调接口）：`POST /api/auth/login`。
 2. 服务地址填 FAQ Platform 的服务根：`http://www.nohub.site/faq`
    （**不带尾部斜杠，不要写到 `admin.html`**——那是管理端页面，不是 API 根）。
-3. appId / appSecret 填 FAQ Platform 管理端（`http://www.nohub.site/faq/admin.html`）签发的值。
-4. 点**测试连接**：返回「连接正常，耗时 x ms」即通；401 说明凭据对不上；`ConnectException` 说明地址填错或不可达。
+3. `PUT /api/system/faq/config` 提交 `baseUrl` / `appId` / `appSecret`（appId / appSecret 取自 FAQ Platform 管理端 `http://www.nohub.site/faq/admin.html`）。
+4. `POST /api/system/faq/config/test`：返回 `ok=true` 与耗时即通；401 说明凭据对不上；`ConnectException` 说明地址填错或不可达。
 
 保存后立即生效，无需重启。`GET /api/faq/status` 里 `source=DB`、`remoteReady=true` 表示走的是库里这套配置。
 
@@ -83,7 +83,7 @@ LITEERP_FAQ_APP_SECRET=<对应的 appSecret>
 
 平台侧 `AskRequest` 只有 `question / topK / sessionId`，没有通道概念，管理面接口又走门户会话鉴权——ERP 不持有平台账号。所以**围栏、敏感词、话术全部在 ERP 本地判定**，平台只做召回、生成与自身词表的二次过滤。
 
-- **通道**：`WEB_WIDGET`（站内悬浮窗）、`MOBILE_WEB`（移动端）、`OPENAPI`（对外接口，默认关闭，凭据在「智能客服 → 对外接入」签发）。
+- **通道**：`WEB_WIDGET`（站内悬浮窗）、`MOBILE_WEB`（移动端）、`OPENAPI`（对外接口，默认关闭）。后台页面入口只保留「系统设置 → 智能客服」下的常用对话与敏感词；围栏与对外凭据的管理走下列接口（运维/脚本调用）。
 - **准入顺序**：通道开启 → 登录（OpenAPI 为凭据校验）→ 角色 → 服务时段 → 输入敏感词 → 个人频次（分钟 / 日）→ 会话轮次 → 本地话术 → 缓存 → 熔断 → 远程额度 → 远程 → 输出复检。任一步拒答即短路，**不发远程、不消耗平台额度**；被敏感词拦下的提问**不扣个人次数**，用户打错字不算一次咨询。
 - **敏感词动作**：`BLOCK` 拒答并给自定义话术；`WARN` 只记录不拦人；`ALLOW` 显式豁免（优先级最高，连内置词表一起跳过）；`MASK` 把命中片段替换为 `***` 后继续作答，同步与流式都支持（流式按句/160 字切块，保留回看窗口防跨块漏词）。
 - **落库**：`sys_cs_channel_fence`（每租户每通道一行，缺行按出厂值惰性补齐）、`sys_cs_sensitive_word`（只存租户自定义词，内置词在代码里）；`sys_faq_phrase` 的 `category` 用于列表分组，`channel_scope` 决定话术在哪个通道命中（空=全通道）。
@@ -123,6 +123,22 @@ curl -X POST http://<erp-host>/api/cs/openapi/ask \
 | `DELETE /api/cs/admin/openapi-keys/{id}` | 吊销 |
 
 日额度默认内存计数；多实例部署时设 `liteerp.cs.quota.store=jdbc`，改用 `sys_cs_quota_day` 共享，扣减由带 `used < limit` 条件的 UPDATE 原子完成。分钟窗口与会话轮次仍为进程内近似限流。
+
+## 2.5 对接协议对齐（FAQ Platform v1）
+
+ERP 侧完全按平台《接入指南-外部系统》落地，不自定义协议：
+
+| 项 | ERP 实现 |
+| --- | --- |
+| 签名 | 六段串 `appId\nPOST\npath\ntimestamp\nnonce\nbody`，HMAC-SHA256 小写 hex，放 `X-Signature` |
+| 鉴权头 | `X-App-Id` / `X-Timestamp` / `X-Nonce` / `X-Signature`，每次请求（含重试）重算 nonce、timestamp 与签名 |
+| 链路串联 | 透传本端 `X-Trace-Id`，ERP 日志与平台日志同一条链 |
+| 幂等 | 普通问答与反馈带 `Idempotency-Key`（`ask-<traceId>` / `fb-<traceId>`，字符集与长度按平台约束）；同一次调用的重试沿用同一个键，平台只真算一次，超时重发不会重复扣额度；流式按平台说明不带 |
+| 409 处理 | 平台还占着键在算时返回 `IDEMPOTENT409`，按官方建议等 1.5 秒用同一个键再试 |
+| 错误矩阵 | `AUTH401/402/403`、`TENANT403` 不重试；`SYS500`、`PLUGIN503`、`RATE429` 退避重试；`NOT_CONFIGURED` 直接走降级话术 |
+| 响应映射 | `data.source` 四值原样透传（`FAQ / FALLBACK / REJECTED / GENERATED`），`traceId` / `costMs` / `suggestion` 一并回前端 |
+
+链路顺序固定为「准入围栏 → 输入敏感词 → 额度 → 本地话术/缓存/熔断 → 远程 ask → 输出复检」，被敏感词拦下的提问不会碰到平台接口。
 
 ## 3. 前端
 
