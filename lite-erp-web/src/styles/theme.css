@@ -218,3 +218,24 @@ html[data-theme='dark'] {
 html[data-theme='dark'] .el-alert.is-light {
   border: 1px solid var(--lite-border);
 }
+
+html[data-theme='dark'] .el-alert--info.is-light {
+  background-color: var(--lite-surface-2);
+}
+
+html[data-theme='dark'] .el-alert--success.is-light {
+  background-color: var(--lite-success-soft);
+}
+
+html[data-theme='dark'] .el-alert--warning.is-light {
+  background-color: var(--lite-warning-soft);
+}
+
+html[data-theme='dark'] .el-alert--error.is-light {
+  background-color: var(--lite-danger-soft);
+}
+
+html[data-theme='dark'] .el-alert.is-light .el-alert__title,
+html[data-theme='dark'] .el-alert.is-light .el-alert__description {
+  color: var(--lite-text-secondary);
+}
