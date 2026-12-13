@@ -112,7 +112,15 @@
 
     <el-container>
       <el-header class="header">
-        <el-icon class="collapse-btn" @click="collapsed = !collapsed">
+        <el-icon
+          class="collapse-btn"
+          role="button"
+          tabindex="0"
+          :aria-label="collapsed ? '展开侧栏' : '收起侧栏'"
+          @click="collapsed = !collapsed"
+          @keydown.enter.prevent="collapsed = !collapsed"
+          @keydown.space.prevent="collapsed = !collapsed"
+        >
           <component :is="collapsed ? 'Expand' : 'Fold'" />
         </el-icon>
         <span class="title">{{ route.meta.title }}</span>
@@ -394,6 +402,17 @@ function onManualCommand(cmd) {
   cursor: pointer;
   font-size: 18px;
   color: var(--lite-text-secondary);
+  /* 图标 18px，补内边距把可点区域做到 28px */
+  width: 28px;
+  height: 28px;
+  padding: 5px;
+  border-radius: 6px;
+  box-sizing: border-box;
+}
+
+.collapse-btn:hover {
+  background: var(--lite-surface-2);
+  color: var(--lite-text);
 }
 
 .title {
