@@ -6,7 +6,7 @@
     <parent>
         <groupId>com.liteerp</groupId>
         <artifactId>lite-erp</artifactId>
-        <version>1.9.0</version>
+        <version>1.9.1</version>
     </parent>
 
     <artifactId>lite-erp-framework</artifactId>

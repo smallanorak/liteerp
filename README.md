@@ -116,8 +116,8 @@ docker compose -f deploy/docker-compose.yml up -d --build
 不想在服务器上装 JDK / Maven 的话，直接用 CI 发布的后端镜像（打 tag 时推到 GHCR，tag 与 git tag 同名）：
 
 ```bash
-docker pull ghcr.io/smallanorak/liteerp:v1.9.0      # 或 :latest
-# deploy/.env 里写 LITEERP_VERSION=v1.9.0，然后
+docker pull ghcr.io/smallanorak/liteerp:v1.9.1      # 或 :latest
+# deploy/.env 里写 LITEERP_VERSION=v1.9.1，然后
 docker compose -f deploy/docker-compose.yml pull server
 docker compose -f deploy/docker-compose.yml up -d
 ```
