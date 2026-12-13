@@ -10,21 +10,22 @@
         <el-option label="已作废" value="CANCELLED" />
       </el-select>
       <el-button @click="reload">查询</el-button>
+      <ColumnSetting :prefs="colPrefs" />
       <div class="spacer"></div>
       <el-button type="primary" :disabled="!can('pur:return')" @click="openCreate">新建退货单</el-button>
     </div>
 
     <div class="card">
       <el-table :data="rows" v-loading="loading" @sort-change="onSortChange" stripe border>
-        <el-table-column prop="docNo" label="退货单号" width="180" sortable="custom" />
-        <el-table-column prop="receiptNo" label="原入库单" width="180" />
-        <el-table-column prop="supplierName" label="供应商" min-width="160" show-overflow-tooltip />
-        <el-table-column prop="warehouseName" label="仓库" width="110" />
-        <el-table-column prop="returnDate" label="退货日期" width="115" sortable="custom" />
-        <el-table-column prop="totalAmount" sortable="custom" label="金额" width="130" align="right">
+        <el-table-column v-if="colPrefs.showCol('退货单号')" prop="docNo" label="退货单号" width="180" sortable="custom" />
+        <el-table-column v-if="colPrefs.showCol('原入库单')" prop="receiptNo" label="原入库单" width="180" />
+        <el-table-column v-if="colPrefs.showCol('供应商')" prop="supplierName" label="供应商" min-width="160" show-overflow-tooltip />
+        <el-table-column v-if="colPrefs.showCol('仓库')" prop="warehouseName" label="仓库" width="110" />
+        <el-table-column v-if="colPrefs.showCol('退货日期')" prop="returnDate" label="退货日期" width="115" sortable="custom" />
+        <el-table-column v-if="colPrefs.showCol('金额')" prop="totalAmount" sortable="custom" label="金额" width="130" align="right">
           <template #default="{ row }">{{ money(row.totalAmount) }}</template>
         </el-table-column>
-        <el-table-column label="状态" width="95" align="center">
+        <el-table-column v-if="colPrefs.showCol('状态')" label="状态" width="95" align="center">
           <template #default="{ row }">
             <el-tag :type="statusType(row.status)" size="small">{{ statusText(row.status) }}</el-tag>
           </template>
@@ -94,6 +95,10 @@
 </template>
 
 <script setup>
+import ColumnSetting from '../../components/ColumnSetting.vue'
+import { useColumnPrefs } from '../../composables/useColumnPrefs'
+
+const colPrefs = useColumnPrefs('pur-returns', ['退货单号', '原入库单', '供应商', '仓库', '退货日期', '金额', '状态'])
 import { createSortChange } from '../../composables/useTableSort'
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'

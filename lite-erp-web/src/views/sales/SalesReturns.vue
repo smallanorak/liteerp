@@ -10,20 +10,21 @@
         <el-option label="已作废" value="CANCELLED" />
       </el-select>
       <el-button @click="reload">查询</el-button>
+      <ColumnSetting :prefs="colPrefs" />
       <div class="spacer"></div>
       <el-button type="primary" :disabled="!can('sal:return')" @click="openCreate">新建退货单</el-button>
     </div>
 
     <div class="card">
       <el-table :data="rows" v-loading="loading" @sort-change="onSortChange" stripe border>
-        <el-table-column prop="docNo" label="退货单号" width="180" sortable="custom" />
-        <el-table-column prop="shipmentNo" label="原出库单" width="180" />
-        <el-table-column prop="customerName" label="客户" min-width="160" show-overflow-tooltip />
-        <el-table-column prop="returnDate" label="退货日期" width="115" sortable="custom" />
-        <el-table-column prop="totalAmount" sortable="custom" label="金额" width="130" align="right">
+        <el-table-column v-if="colPrefs.showCol('退货单号')" prop="docNo" label="退货单号" width="180" sortable="custom" />
+        <el-table-column v-if="colPrefs.showCol('原出库单')" prop="shipmentNo" label="原出库单" width="180" />
+        <el-table-column v-if="colPrefs.showCol('客户')" prop="customerName" label="客户" min-width="160" show-overflow-tooltip />
+        <el-table-column v-if="colPrefs.showCol('退货日期')" prop="returnDate" label="退货日期" width="115" sortable="custom" />
+        <el-table-column v-if="colPrefs.showCol('金额')" prop="totalAmount" sortable="custom" label="金额" width="130" align="right">
           <template #default="{ row }">{{ money(row.totalAmount) }}</template>
         </el-table-column>
-        <el-table-column label="状态" width="95" align="center">
+        <el-table-column v-if="colPrefs.showCol('状态')" label="状态" width="95" align="center">
           <template #default="{ row }">
             <el-tag :type="statusType(row.status)" size="small">{{ statusText(row.status) }}</el-tag>
           </template>
@@ -93,6 +94,10 @@
 </template>
 
 <script setup>
+import ColumnSetting from '../../components/ColumnSetting.vue'
+import { useColumnPrefs } from '../../composables/useColumnPrefs'
+
+const colPrefs = useColumnPrefs('sal-returns', ['退货单号', '原出库单', '客户', '退货日期', '金额', '状态'])
 import { createSortChange } from '../../composables/useTableSort'
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'

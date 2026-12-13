@@ -10,6 +10,7 @@
         <el-option label="已作废" value="CANCELLED" />
       </el-select>
       <el-button @click="reload">查询</el-button>
+      <ColumnSetting :prefs="colPrefs" />
       <div class="spacer"></div>
       <el-button
         v-if="can('sal:order')"
@@ -25,14 +26,14 @@
     <div class="card">
       <el-table :data="rows" v-loading="loading" @sort-change="onSortChange" @selection-change="onSelectionChange" stripe border>
         <el-table-column type="selection" width="42" :selectable="(row) => row.status === 'DRAFT'" />
-        <el-table-column prop="docNo" label="单号" width="180" sortable="custom" />
-        <el-table-column prop="customerName" label="客户" min-width="180" show-overflow-tooltip />
-        <el-table-column prop="orderDate" label="下单日期" width="120" sortable="custom" />
-        <el-table-column prop="warehouseName" label="发货仓库" width="120" />
-        <el-table-column prop="totalAmount" sortable="custom" label="订单金额" width="130" align="right">
+        <el-table-column v-if="colPrefs.showCol('单号')" prop="docNo" label="单号" width="180" sortable="custom" />
+        <el-table-column v-if="colPrefs.showCol('客户')" prop="customerName" label="客户" min-width="180" show-overflow-tooltip />
+        <el-table-column v-if="colPrefs.showCol('下单日期')" prop="orderDate" label="下单日期" width="120" sortable="custom" />
+        <el-table-column v-if="colPrefs.showCol('发货仓库')" prop="warehouseName" label="发货仓库" width="120" />
+        <el-table-column v-if="colPrefs.showCol('订单金额')" prop="totalAmount" sortable="custom" label="订单金额" width="130" align="right">
           <template #default="{ row }">{{ money(row.totalAmount) }}</template>
         </el-table-column>
-        <el-table-column label="状态" width="100" align="center">
+        <el-table-column v-if="colPrefs.showCol('状态')" label="状态" width="100" align="center">
           <template #default="{ row }">
             <el-tag :type="statusType(row.status)" size="small">{{ statusText(row.status) }}</el-tag>
           </template>
@@ -76,6 +77,10 @@
 </template>
 
 <script setup>
+import ColumnSetting from '../../components/ColumnSetting.vue'
+import { useColumnPrefs } from '../../composables/useColumnPrefs'
+
+const colPrefs = useColumnPrefs('sal-orders', ['单号', '客户', '下单日期', '发货仓库', '订单金额', '状态'])
 import { createSortChange } from '../../composables/useTableSort'
 import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'

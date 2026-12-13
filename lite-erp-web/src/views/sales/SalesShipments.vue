@@ -4,24 +4,25 @@
       <el-input v-model="query.keyword" placeholder="单号 / 客户 / 订单号" clearable style="width: 240px"
         @keyup.enter="reload" @clear="reload" />
       <el-button @click="reload">查询</el-button>
+      <ColumnSetting :prefs="colPrefs" />
       <div class="spacer"></div>
       <span class="muted">确认出库后按移动加权平均结转成本，并自动生成应收</span>
     </div>
 
     <div class="card">
       <el-table :data="rows" v-loading="loading" @sort-change="onSortChange" stripe border>
-        <el-table-column prop="docNo" label="出库单号" width="180" sortable="custom" />
-        <el-table-column prop="orderNo" label="来源订单" width="180" />
-        <el-table-column prop="customerName" label="客户" min-width="170" show-overflow-tooltip />
-        <el-table-column prop="warehouseName" label="仓库" width="110" />
-        <el-table-column prop="shipmentDate" label="出库日期" width="120" sortable="custom" />
-        <el-table-column prop="totalAmount" sortable="custom" label="销售额" width="120" align="right">
+        <el-table-column v-if="colPrefs.showCol('出库单号')" prop="docNo" label="出库单号" width="180" sortable="custom" />
+        <el-table-column v-if="colPrefs.showCol('来源订单')" prop="orderNo" label="来源订单" width="180" />
+        <el-table-column v-if="colPrefs.showCol('客户')" prop="customerName" label="客户" min-width="170" show-overflow-tooltip />
+        <el-table-column v-if="colPrefs.showCol('仓库')" prop="warehouseName" label="仓库" width="110" />
+        <el-table-column v-if="colPrefs.showCol('出库日期')" prop="shipmentDate" label="出库日期" width="120" sortable="custom" />
+        <el-table-column v-if="colPrefs.showCol('销售额')" prop="totalAmount" sortable="custom" label="销售额" width="120" align="right">
           <template #default="{ row }">{{ money(row.totalAmount) }}</template>
         </el-table-column>
-        <el-table-column prop="costAmount" label="成本" width="120" align="right">
+        <el-table-column v-if="colPrefs.showCol('成本')" prop="costAmount" label="成本" width="120" align="right">
           <template #default="{ row }">{{ money(row.costAmount) }}</template>
         </el-table-column>
-        <el-table-column label="状态" width="100" align="center">
+        <el-table-column v-if="colPrefs.showCol('状态')" label="状态" width="100" align="center">
           <template #default="{ row }">
             <el-tag :type="statusType(row.status)" size="small">{{ statusText(row.status) }}</el-tag>
           </template>
@@ -57,6 +58,10 @@
 </template>
 
 <script setup>
+import ColumnSetting from '../../components/ColumnSetting.vue'
+import { useColumnPrefs } from '../../composables/useColumnPrefs'
+
+const colPrefs = useColumnPrefs('sal-shipments', ['出库单号', '来源订单', '客户', '仓库', '出库日期', '销售额', '成本', '状态'])
 import { createSortChange } from '../../composables/useTableSort'
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
