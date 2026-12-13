@@ -23,7 +23,7 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="160" fixed="right">
+        <el-table-column label="操作" width="140" fixed="right">
           <template #default="{ row }">
             <el-button v-if="row.status === 1" link type="warning" @click="toggle(row, 0)">停用</el-button>
             <el-button v-else link type="success" @click="toggle(row, 1)">启用</el-button>

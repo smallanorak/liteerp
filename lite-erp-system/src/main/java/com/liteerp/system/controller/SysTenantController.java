@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -73,5 +74,21 @@ public class SysTenantController {
     public Result<Void> renew(@PathVariable Long id, @RequestParam String expireAt) {
         tenantService.renew(id, LocalDateTime.parse(expireAt));
         return Result.ok();
+    }
+
+    @Operation(summary = "删除前的影响面（用户、物料、往来单位、单据、发票条数）")
+    @GetMapping("/{id}/impact")
+    @PreAuthorize("hasAuthority('sys:tenant')")
+    public Result<java.util.Map<String, Long>> impact(@PathVariable Long id) {
+        return Result.ok(tenantService.impact(id));
+    }
+
+    @Operation(summary = "物理删除租户及其全部业务数据（需回填租户编码确认）")
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasAuthority('sys:tenant')")
+    @AuditLog(module = "系统", action = "删除租户")
+    public Result<java.util.Map<String, Object>> delete(@PathVariable Long id,
+                                                        @RequestParam String confirmCode) {
+        return Result.ok(tenantService.delete(id, confirmCode));
     }
 }
