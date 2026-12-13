@@ -14,12 +14,6 @@
             <el-select v-model="form.customerId" filterable style="width: 100%" @change="loadCredit">
               <el-option v-for="c in customers" :key="c.id" :label="c.name" :value="c.id" />
             </el-select>
-            <div v-if="credit && Number(credit.creditLimit) > 0" class="credit-line" :class="{ over: creditOver }">
-              授信 {{ money(credit.creditLimit) }} · 已占用 {{ money(credit.outstanding) }} · 本单
-              {{ money(formTotal) }}
-              <template v-if="creditOver">→ 超出 {{ money(creditExcess) }}，确认时需审批放行</template>
-              <template v-else>→ 确认后剩余 {{ money(creditRemain) }}</template>
-            </div>
           </el-form-item>
         </el-col>
         <el-col :span="8">
@@ -35,6 +29,11 @@
           </el-form-item>
         </el-col>
       </el-row>
+      <div v-if="credit && Number(credit.creditLimit) > 0" class="credit-line" :class="{ over: creditOver }">
+        授信 {{ money(credit.creditLimit) }} · 已占用 {{ money(credit.outstanding) }} · 本单 {{ money(formTotal) }}
+        <template v-if="creditOver">→ 超出 {{ money(creditExcess) }}，确认时需审批放行</template>
+        <template v-else>→ 确认后剩余 {{ money(creditRemain) }}</template>
+      </div>
       <el-form-item label="备注">
         <el-input v-model="form.remark" />
       </el-form-item>
@@ -48,14 +47,14 @@
             </el-select>
           </template>
         </el-table-column>
-        <el-table-column label="单位" width="96">
+        <el-table-column label="单位" width="90">
           <template #default="{ row }">
             <el-select v-model="row.unit" size="small" style="width: 100%" @change="(v) => onUnitChange(row, v)">
               <el-option v-for="u in unitOptions(row)" :key="u" :label="u" :value="u" />
             </el-select>
           </template>
         </el-table-column>
-        <el-table-column label="数量" width="128">
+        <el-table-column label="数量" width="124">
           <template #default="{ row, $index }">
             <el-input-number
               v-model="row.qty"
@@ -93,15 +92,15 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="折合" width="104" align="right">
+        <el-table-column label="折合" width="100" align="right">
           <template #default="{ row }">
             <span class="muted">{{ mainQtyText(row) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="金额" width="128" align="right" fixed="right" class-name="col-amount">
+        <el-table-column label="金额" width="128" align="right" class-name="col-amount">
           <template #default="{ row }">{{ money((row.qty || 0) * (row.price || 0)) }}</template>
         </el-table-column>
-        <el-table-column width="56" align="center" fixed="right">
+        <el-table-column label="操作" width="64" align="center">
           <template #default="{ $index }">
             <el-button link type="danger" @click="form.items.splice($index, 1)">删</el-button>
           </template>
@@ -391,13 +390,19 @@ async function save() {
   font-weight: 500;
 }
 .credit-line {
-  margin-top: 4px;
+  margin: 0 0 16px;
+  padding: 6px 10px;
   font-size: 12px;
   line-height: 1.5;
-  color: var(--lite-text-muted);
+  color: var(--lite-text-secondary);
+  background: var(--lite-primary-soft);
+  border-left: 3px solid var(--lite-primary);
+  border-radius: var(--lite-radius-sm);
 }
 .credit-line.over {
   color: var(--lite-danger);
+  background: var(--lite-danger-soft);
+  border-left-color: var(--lite-danger);
 }
 .floor-warn {
   margin-top: 2px;

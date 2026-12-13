@@ -19,6 +19,9 @@ html:root {
   --lite-warning: #b45309;
   --lite-danger: #b91c1c;
   --lite-info: #64748b;
+  --lite-success-soft: #f0fdf4;
+  --lite-warning-soft: #fffbeb;
+  --lite-danger-soft: #fef2f2;
 
   /* ---------- 中性色 ---------- */
   --lite-bg: #f6f8fb;

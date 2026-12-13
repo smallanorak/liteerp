@@ -34,7 +34,7 @@
       </el-form-item>
 
       <el-table :data="form.items" border size="small" max-height="380" class="items-table">
-        <el-table-column label="物料" min-width="220">
+        <el-table-column label="物料" min-width="240">
           <template #default="{ row }">
             <el-select v-model="row.materialId" filterable remote :remote-method="searchMaterials"
                 style="width: 100%" @change="(v) => onMaterialChange(row, v)">
@@ -42,14 +42,14 @@
             </el-select>
           </template>
         </el-table-column>
-        <el-table-column label="单位" width="96">
+        <el-table-column label="单位" width="90">
           <template #default="{ row }">
             <el-select v-model="row.unit" size="small" style="width: 100%" @change="(v) => onUnitChange(row, v)">
               <el-option v-for="u in unitOptions(row)" :key="u" :label="u" :value="u" />
             </el-select>
           </template>
         </el-table-column>
-        <el-table-column label="数量" width="128">
+        <el-table-column label="数量" width="124">
           <template #default="{ row, $index }">
             <el-input-number
               v-model="row.qty"
@@ -63,7 +63,7 @@
             <div v-if="qtyError(row)" class="field-error">{{ qtyError(row) }}</div>
           </template>
         </el-table-column>
-        <el-table-column label="单价" width="128">
+        <el-table-column label="单价" width="124">
           <template #default="{ row, $index }">
             <el-input-number
               v-model="row.price"
@@ -77,15 +77,15 @@
             <div v-if="priceError(row)" class="field-error">{{ priceError(row) }}</div>
           </template>
         </el-table-column>
-        <el-table-column label="折合" width="104" align="right">
+        <el-table-column label="折合" width="100" align="right">
           <template #default="{ row }">
             <span class="muted">{{ mainQtyText(row) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="金额" width="128" align="right" fixed="right" class-name="col-amount">
+        <el-table-column label="金额" width="128" align="right" class-name="col-amount">
           <template #default="{ row }">{{ money((row.qty || 0) * (row.price || 0)) }}</template>
         </el-table-column>
-        <el-table-column width="56" align="center" fixed="right">
+        <el-table-column label="操作" width="64" align="center">
           <template #default="{ $index }">
             <el-button link type="danger" @click="form.items.splice($index, 1)">删</el-button>
           </template>
