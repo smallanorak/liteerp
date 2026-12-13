@@ -67,3 +67,6 @@ target-run.log
 # 本地验证产物（截图、CDP 脚本、临时浏览器 profile）
 .verify/
 erp-run.err
+
+# 本地接口自测脚本与其临时载荷（含登录口令、临时单号），不进版本库
+/.selftest/
