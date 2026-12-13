@@ -161,6 +161,17 @@ pwsh ./scripts/smoke-test.ps1 -BaseUrl http://localhost:8080   # 必须 0 FAIL
 cd lite-erp-web && npm run build            # 必须成功
 ```
 
+改界面的，再加一轮三端自测（起 jar 到 8080 + `npm run dev` 到 5173）：
+
+```bash
+cd scripts/ui-smoke
+python desktop.py && python desktop2.py && python flows.py
+python sweep.py desktop && python sweep.py laptop && python sweep.py mobile
+python mobile.py && python guard.py
+```
+
+Playwright 驱动本机 Edge 无头执行，不用装 Chromium；跑完截图留在脚本目录，失败项会逐条打印。它验的是"点完之后 DOM 长什么样、页面有没有横向溢出"，与 `npm run build` 互补——最近一轮就是靠它发现报表页调了别处的方法、以及手机打开后台地址溢出 364px 这类构建期看不出来的问题。前置条件与数据依赖见 `scripts/ui-smoke/README.md`。
+
 冒烟脚本当前 72 项断言，任何一项 FAIL 都不允许提交。脚本可重复执行（断言基于库存增量），不需要先清库；在全新空库上首跑也必须全部通过。
 
 ### 更新日志约定

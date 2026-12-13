@@ -100,6 +100,8 @@ BASE_URL=http://localhost:8080 python3 scripts/seed_demo.py
 
 The sample includes one batch expiring in 30 days and two materials with a floor price, so expiry alerts and price guards have something to show.
 
+On a phone, open the same URL: screens narrower than 768 px land on `/#/m` automatically (stock, scanning, tasks, receipt/shipment confirmation). **Me → desktop version** overrides it for the session, and a banner at the top of the back office switches back.
+
 Production shape:
 
 ```bash
@@ -211,6 +213,7 @@ Three reports for periodic review:
 | Master data | Materials (code, spec, tax rate, shelf life, batch flag, **primary + secondary UoM with conversion rate**), customers, suppliers, warehouses, units; Excel import/template with all-or-nothing validation and row numbers |
 | Purchasing | Purchase orders (draft/confirm/close/void, **can order in secondary UoM**), receipts (partial, over-receipt guard, production date), **purchase returns** (per line, over-return guard, red-letter payable) |
 | Sales | Sales orders, shipments (over-shipment guard, automatic cost transfer, **secondary UoM ordering**), **sales returns** (restock at original cost, red-letter receivable), reversal of confirmed shipments |
+| Approval | Document-level approval engine: per-document-type node templates picked by amount, tasks routed to a department head or a named user, approve / send back one node / return to requester, a single approval center, and the last node posts the document; a lone administrator is let through instead of deadlocking the first document |
 | Inventory | Warehouse × material balances, movement ledger, moving weighted average cost, low-stock warnings, opening balance import, stock adjustments, **warehouse transfers** (cost conserved), **Excel export for stock/ledger/batches/AR-AP** |
 | Batch and expiry | Batch-managed materials, batch number on every movement, batch balance aggregated from the ledger (so batch and stock books cannot disagree); **expiry computed from production date + shelf life**, near-expiry and expired warnings on page, API and mobile |
 | Tax | Documents store amount, net amount and tax amount; per-material tax rate (13% default); AR/AP and invoice ledgers share the same basis |
@@ -220,7 +223,8 @@ Three reports for periodic review:
 | Printing | A4 templates for receipts, shipments and statements, with amount-in-words and signature blocks |
 | System | Multi-tenant provisioning/suspension/renewal, JWT login (**optional tenant code for multi-tenant logins**), 30 permission codes with menu/route/button levels, user management, audit log, system settings, **daily digest push** (WeCom / DingTalk / Feishu, previous-day numbers at 09:00, with preview and manual send), **plugin SPI**, **one-click backup**, **traceId + admin metrics** |
 | AI assistant | Floating entry with **SSE streaming answers**, **knowledge-base-first retrieval**, **sensitive-term and off-topic blocking**, answer fallback, helpful/not-helpful feedback, shared traceId with the FAQ platform; entry hides itself with no extra dependency when unconfigured |
-| Mobile | `/m`: scan or type a code to check stock and near-expiry items |
+| Mobile | `/m`: five bottom entries (home / stock / scan / tasks / me), stock and near-expiry lookup by scan or code, and confirming draft receipts and shipments on site; opening any back-office URL on a narrow screen lands here, with a "desktop version" switch under Me |
+| UI | Three row densities, light / dark / follow-system themes (charts repaint), per-page column visibility, **row actions collapsed into an overflow menu**, **narrow-screen fallback to mobile**; all colors come from `src/styles/theme.css` tokens |
 
 ---
 
@@ -256,6 +260,8 @@ python3 scripts/preview_server.py             # serve dist, proxy /api -> 8088
 pwsh scripts/verify-ui.ps1 -BaseUrl http://127.0.0.1:4180   # headless UI check: cards, menus, table rows, zero console errors
 python3 scripts/bundle_size.py                  # first-load gzip must stay under 150 KB
 ```
+
+UI changes are tested locally before shipping: start the jar on 8080 and `npm run dev` on 5173, then run `desktop.py`, `desktop2.py`, `flows.py`, `sweep.py desktop|laptop|mobile`, `mobile.py` and `guard.py` under `scripts/ui-smoke/`. Playwright drives the local Edge build headlessly and leaves screenshots behind. It checks the DOM after real clicks and horizontal overflow, not just "the build passed" — the last round caught two issues that were invisible online (the report page calling a method that lives on another API module, and back-office pages overflowing by 364 px on a phone). Prerequisites and per-script coverage: [scripts/ui-smoke/README.md](scripts/ui-smoke/README.md).
 
 The "numbers reconcile" test group earned its keep on day one: it caught a real bug where reversing a shipment without an explicit cost silently zeroed the inventory average cost (goods still there, value gone). Fixed and covered.
 
