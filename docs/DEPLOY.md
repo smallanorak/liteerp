@@ -103,6 +103,7 @@ npm run build          # 产物在 dist/
 
 - **`index.html` 不能缓存**：它决定入口文件名，一旦被浏览器缓存，旧标签页会一直去拉已经删掉的旧分包。`deploy/nginx.conf` 里已经给 `index.html` 配了 `no-store`，自建配置要照抄。
 - **发版时不要删旧 `assets/`**：`rsync --delete` 会连上一版的 hash 文件一起清掉，正开着页面的用户点菜单就是 404。用 `rsync -a --exclude=assets --delete`，`assets` 单独同步且不带 `--delete`；积累的文件过 30 天再清理。
+- **手册与静态页要重新构建才算发布**：使用手册是 `lite-erp-web/public/manual.html`，随 `npm run build` 拷进 `dist/`。只改手册不改前端代码，也要重新构建并同步 `dist/`，否则线上 `/erp/manual.html` 仍是旧版。
 
 ---
 
