@@ -32,7 +32,7 @@
           <template #title>组织架构</template>
         </el-menu-item>
 
-        <div class="menu-section" v-if="!collapsed">业务单据</div>
+        <div class="menu-divider" v-if="!collapsed"></div>
 
         <el-sub-menu index="md" v-if="userStore.can('menu:masterdata')">
           <template #title>
@@ -77,7 +77,7 @@
           <el-menu-item index="/inv/transfers">仓库调拨</el-menu-item>
         </el-sub-menu>
 
-        <div class="menu-section" v-if="!collapsed">资金与设置</div>
+        <div class="menu-divider" v-if="!collapsed"></div>
 
         <el-sub-menu index="fin" v-if="userStore.can('menu:finance')">
           <template #title>
@@ -119,7 +119,11 @@
         >
           <component :is="collapsed ? 'Expand' : 'Fold'" />
         </el-icon>
-        <span class="title">{{ route.meta.title }}</span>
+        <span class="crumbs">
+          <span class="crumb-module">{{ moduleLabel }}</span>
+          <span class="crumb-sep">/</span>
+          <span class="crumb-page">{{ route.meta.title }}</span>
+        </span>
         <div class="spacer"></div>
         <span class="tenant-chip" v-if="userStore.user?.tenantName">
           <el-icon><OfficeBuilding /></el-icon>{{ userStore.user.tenantName }}
@@ -237,6 +241,23 @@ let pendingTimer = null
 
 const densityLabel = computed(() => DENSITIES.find((d) => d.value === density.value)?.label || '标准')
 const themeLabel = computed(() => THEMES.find((t) => t.value === theme.value)?.label || '跟随系统')
+
+// 面包屑左侧那一段：按路由前缀归类，和左侧一级菜单保持同一套说法
+const MODULES = [
+  ['/dashboard', '工作台'],
+  ['/wf', '审批'],
+  ['/system', '系统'],
+  ['/md', '基础档案'],
+  ['/pur', '采购'],
+  ['/sal', '销售'],
+  ['/inv', '库存'],
+  ['/fin', '往来账'],
+  ['/m', '移动端']
+]
+const moduleLabel = computed(() => {
+  const hit = MODULES.find(([prefix]) => route.path.startsWith(prefix))
+  return hit ? hit[1] : '工作台'
+})
 const isDark = computed(() => document.documentElement.dataset.theme === 'dark')
 
 function onDensityCommand(v) {
@@ -332,21 +353,25 @@ onUnmounted(() => window.removeEventListener('resize', syncNarrow))
 }
 
 .aside {
+  display: flex;
+  flex-direction: column;
   background: var(--lite-nav-bg);
   border-right: 1px solid var(--lite-nav-border);
-  /* 导航与画布本来就差一档明度，再补一条极淡的投影把边界压实 */
-  box-shadow: 4px 0 14px -10px rgba(15, 23, 42, 0.28);
+  /* 深墨轨道与浅色画布之间补一道内阴影，接缝不会发灰 */
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.03), 6px 0 18px -14px rgba(2, 6, 16, 0.7);
   transition: width 0.2s;
-  overflow-x: hidden;
+  overflow: hidden;
   z-index: 2;
 }
 
 .brand {
   height: 56px;
+  flex: none;
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 0 16px;
+  background: var(--lite-nav-brand-bg);
   color: var(--lite-nav-brand-text);
   border-bottom: 1px solid var(--lite-nav-border);
 }
@@ -357,49 +382,90 @@ onUnmounted(() => window.removeEventListener('resize', syncNarrow))
 }
 
 .logo {
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
   display: block;
   flex-shrink: 0;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16), 0 2px 8px rgba(0, 0, 0, 0.35);
 }
 
 .brand-text {
   font-weight: 600;
-  letter-spacing: 0.5px;
+  font-size: 15px;
+  letter-spacing: 0.2px;
 }
 
 .menu {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
   border-right: none;
   background: transparent;
+  padding: 6px 0 12px;
+  --el-menu-bg-color: transparent;
+  --el-menu-text-color: var(--lite-nav-text);
+  --el-menu-hover-bg-color: var(--lite-nav-hover);
+  --el-menu-active-color: var(--lite-nav-active-text);
+  --el-menu-item-height: 40px;
+  --el-menu-base-level-padding: 14px;
+  --el-menu-level-padding: 12px;
+  --el-menu-item-font-size: 13.5px;
 }
 
-/* 展开的子菜单自己带一层白底，会把轨道切成两段白块；跟着轨道走透明 */
-.menu :deep(.el-menu--inline),
-.menu :deep(.el-sub-menu .el-menu),
+/* 深色轨道里的滚动条：细、半透明，不抢菜单 */
+.menu::-webkit-scrollbar {
+  width: 8px;
+}
+
+.menu::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+/* 展开的子菜单落到比父级更暗的轨道里，层级一眼可辨 */
+.menu :deep(.el-menu--inline) {
+  background: var(--lite-nav-sub-bg);
+  border-radius: 6px;
+  margin: 0 8px 4px;
+  padding: 4px 0;
+}
+
 .menu :deep(.el-sub-menu .el-menu-item) {
   background: transparent;
+  height: 36px;
+  line-height: 36px;
+  margin: 1px 6px;
+  padding-left: 32px !important;
+  font-size: 13px;
 }
 
-/* 分组标签：菜单变长后靠它分段，字号压到 11px 不与一级菜单争层级 */
-.menu-section {
-  padding: 0 16px;
-  margin: 12px 0 4px;
-  font-size: 11.5px;
-  letter-spacing: 0.06em;
-  color: var(--lite-nav-section);
-  user-select: none;
+/* 分组分隔线：替换原来的「业务单据 / 资金与设置」两行文字 */
+.menu-divider {
+  height: 1px;
+  margin: 8px 12px;
+  background: var(--lite-nav-sep);
+  flex: none;
 }
 
-/* 选中项不再整块高亮：浅色底 + 左侧 2px 竖条，菜单多时视线不会被大色块抢走 */
-.menu :deep(.el-menu-item) {
+.menu :deep(.el-menu-item),
+.menu :deep(.el-sub-menu__title) {
   margin: 2px 8px;
   border-radius: 6px;
   color: var(--lite-nav-text);
+  transition: background 0.15s, color 0.15s;
 }
 
-.menu :deep(.el-sub-menu__title) {
-  color: var(--lite-nav-text);
+.menu :deep(.el-menu-item .el-icon),
+.menu :deep(.el-sub-menu__title .el-icon) {
+  color: var(--lite-nav-icon);
+  font-size: 16px;
+  width: 16px;
+  margin-right: 10px;
+  transition: color 0.15s;
 }
 
 .menu :deep(.el-menu-item:hover),
@@ -408,32 +474,70 @@ onUnmounted(() => window.removeEventListener('resize', syncNarrow))
   color: var(--lite-nav-text-strong);
 }
 
-/* 选中项做成浮起的白药丸：在冷灰轨道上靠明度+投影区分，不靠大色块抢视线 */
+.menu :deep(.el-menu-item:hover .el-icon),
+.menu :deep(.el-sub-menu__title:hover .el-icon) {
+  color: var(--lite-nav-text-strong);
+}
+
+/* 选中 = 主色实心块 + 3px 浅蓝左条：深色轨道上唯一的彩色块，位置一眼可见 */
 .menu :deep(.el-menu-item.is-active) {
   background: var(--lite-nav-active-bg) !important;
   color: var(--lite-nav-active-text);
   font-weight: 500;
-  box-shadow: inset 2px 0 0 var(--lite-primary), 0 1px 2px rgba(15, 23, 42, 0.08);
+  box-shadow: inset 3px 0 0 var(--lite-nav-active-bar), 0 2px 8px rgba(37, 99, 235, 0.35);
 }
 
+.menu :deep(.el-menu-item.is-active .el-icon) {
+  color: var(--lite-nav-active-text);
+}
+
+/* 子项选中时父级标题跟着亮，告诉用户「在这个组里」 */
 .menu :deep(.el-sub-menu.is-active > .el-sub-menu__title) {
   color: var(--lite-nav-text-strong);
+  background: rgba(255, 255, 255, 0.05);
 }
 
-.menu :deep(.el-menu-item),
-.menu :deep(.el-sub-menu__title) {
-  height: 44px;
-  line-height: 44px;
+.menu :deep(.el-sub-menu.is-active > .el-sub-menu__title .el-icon) {
+  color: var(--lite-nav-active-bar);
+}
+
+/* 折叠态：图标居中，选中是 40×40 主色方块 */
+.menu.el-menu--collapse :deep(.el-menu-item),
+.menu.el-menu--collapse :deep(.el-sub-menu__title) {
+  margin: 2px 12px;
+  padding: 0 !important;
+  justify-content: center;
+}
+
+.menu.el-menu--collapse :deep(.el-menu-item .el-icon),
+.menu.el-menu--collapse :deep(.el-sub-menu__title .el-icon) {
+  margin-right: 0;
+}
+
+.menu.el-menu--collapse :deep(.el-menu-item.is-active) {
+  box-shadow: 0 2px 10px rgba(37, 99, 235, 0.42);
+}
+
+/* 折叠时子项看不见，当前所在分组本身就得顶上来 */
+
+.menu.el-menu--collapse :deep(.el-sub-menu.is-active > .el-sub-menu__title) {
+  background: var(--lite-nav-active-bg) !important;
+  color: var(--lite-nav-active-text);
+  box-shadow: 0 2px 10px rgba(37, 99, 235, 0.42);
+}
+
+.menu.el-menu--collapse :deep(.el-sub-menu.is-active > .el-sub-menu__title .el-icon) {
+  color: var(--lite-nav-active-text);
 }
 
 .header {
-  height: 56px;
+  height: 52px;
   background: var(--lite-surface);
   border-bottom: 1px solid var(--lite-border);
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 0 18px;
+  gap: 10px;
+  padding: 0 16px;
 }
 
 .collapse-btn {
@@ -453,8 +557,31 @@ onUnmounted(() => window.removeEventListener('resize', syncNarrow))
   color: var(--lite-text);
 }
 
-.title {
+.crumbs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.crumb-module {
+  font-size: 12.5px;
+  color: var(--lite-text-muted);
+}
+
+.crumb-sep {
+  font-size: 12px;
+  color: var(--lite-border-strong);
+}
+
+.crumb-page {
+  font-size: 14px;
   font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--lite-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .spacer {

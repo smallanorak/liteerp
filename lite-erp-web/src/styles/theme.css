@@ -24,43 +24,51 @@ html:root {
   --lite-danger-soft: #fef2f2;
 
   /* ---------- 中性色 ---------- */
-  --lite-bg: #f2f5fa;
+  --lite-bg: #eef2f7;
   --lite-surface: #ffffff;
-  --lite-surface-2: #f8fafc;
-  --lite-border: #e2e8f0;
+  --lite-surface-2: #f7f9fc;
+  --lite-border: #e3e8f0;
   --lite-border-strong: #cbd5e1;
   --lite-text: #0f172a;
   --lite-text-secondary: #475569;
   --lite-text-muted: #64748b;
 
+  /* ---------- 字体：桌面客户端优先，缺字时逐级回落 ---------- */
+  --lite-font-sans: 'Inter', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei UI',
+    'Microsoft YaHei', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
   /* ---------- 尺寸 ---------- */
-  --lite-radius-sm: 6px;
-  --lite-radius: 10px;
-  --lite-radius-lg: 14px;
-  --lite-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --lite-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+  --lite-radius-sm: 5px;
+  --lite-radius: 8px;
+  --lite-radius-lg: 12px;
+  --lite-shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --lite-shadow: 0 8px 24px rgba(16, 24, 40, 0.08);
 
   /* 右侧悬浮助手占位：内容区留出这条带子，避免表格与分页被压住 */
   --lite-rail-gutter: 64px;
 
   /* 表格表头底色 / 行 hover / 斑马纹 */
-  --lite-table-head: #f8fafc;
-  --lite-row-line: #eef2f7;
-  --lite-table-row-hover: #f8fafc;
+  --lite-table-head: #f7f9fc;
+  --lite-row-line: #edf1f7;
+  --lite-table-row-hover: #f7f9fc;
   --lite-table-stripe: #fbfcfe;
 
-  /* 左侧导航：浅色下走一层冷灰底（rail），内容区再亮一档、卡片纯白，
-     三层明度拉开才分得清「导航 / 画布 / 卡片」；纯白导航贴浅灰内容会糊成一片。
-     轨道色比画布深一档即可，过深会压住白药丸选中态，也容易显脏 */
-  --lite-nav-bg: #d2dcec;
-  --lite-nav-border: #bcc9de;
-  --lite-nav-text: #3d4d66;
-  --lite-nav-text-strong: #0f172a;
-  --lite-nav-hover: #c4d1e4;
-  --lite-nav-active-bg: #ffffff;
-  --lite-nav-active-text: #1d4ed8;
-  --lite-nav-section: #566578;
-  --lite-nav-brand-text: #0f172a;
+  /* 左侧导航走深墨轨（桌面客户端做法）：导航沉下去，画布留浅色，
+     选中项用主色实心块表达「当前在哪」。浅色药丸方案已证明识别度不够。 */
+  --lite-nav-bg: #1c2637;
+  --lite-nav-brand-bg: #16202e;
+  --lite-nav-border: #101a27;
+  --lite-nav-text: #aebbd0;
+  --lite-nav-icon: #8092ab;
+  --lite-nav-text-strong: #ffffff;
+  --lite-nav-hover: rgba(255, 255, 255, 0.06);
+  --lite-nav-active-bg: #2563eb;
+  --lite-nav-active-text: #ffffff;
+  --lite-nav-active-bar: #93c5fd;
+  --lite-nav-sub-bg: rgba(0, 0, 0, 0.18);
+  --lite-nav-sep: rgba(255, 255, 255, 0.08);
+  --lite-nav-section: rgba(174, 187, 208, 0.62);
+  --lite-nav-brand-text: #ffffff;
 
   /* 行密度：紧凑 / 标准 / 宽松，由 AppLayout 的密度开关切换 */
   --lite-cell-py: 8px;
@@ -109,9 +117,8 @@ html:root {
   --el-border-radius-small: 4px;
   --el-border-radius-round: 999px;
 
-  --el-font-family: system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'HarmonyOS Sans SC',
-    'Microsoft YaHei', sans-serif;
-  --el-font-size-base: 14px;
+  --el-font-family: var(--lite-font-sans);
+  --el-font-size-base: 13px;
 
   --el-box-shadow-light: var(--lite-shadow-sm);
   --el-box-shadow: var(--lite-shadow);
@@ -208,14 +215,19 @@ html[data-theme='dark'] {
   --lite-table-row-hover: #1a2438;
   --lite-table-stripe: #141d2f;
 
-  --lite-nav-bg: #131d31;
-  --lite-nav-border: #26334a;
-  --lite-nav-text: rgba(226, 232, 240, 0.78);
+  --lite-nav-bg: #16223a;
+  --lite-nav-brand-bg: #121b2e;
+  --lite-nav-border: #070d17;
+  --lite-nav-text: #93a3ba;
+  --lite-nav-icon: #7b8ca4;
   --lite-nav-text-strong: #ffffff;
   --lite-nav-hover: rgba(255, 255, 255, 0.07);
-  --lite-nav-active-bg: rgba(59, 130, 246, 0.22);
+  --lite-nav-active-bg: #3b82f6;
   --lite-nav-active-text: #ffffff;
-  --lite-nav-section: rgba(148, 163, 184, 0.75);
+  --lite-nav-active-bar: #bfdbfe;
+  --lite-nav-sub-bg: rgba(0, 0, 0, 0.28);
+  --lite-nav-sep: rgba(255, 255, 255, 0.07);
+  --lite-nav-section: rgba(147, 163, 186, 0.62);
   --lite-nav-brand-text: #ffffff;
 
   --lite-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
@@ -288,4 +300,32 @@ html[data-theme='dark'] .kpi {
 /* 表头下沿没跟着改：Element 对 th 边框用了 !important，压不过，保持 #e2e8f0 已经够用 */
 html body .el-table td.el-table__cell {
   border-bottom: 1px solid var(--lite-row-line);
+}
+
+/* ---------- 侧栏折叠后的二级弹层：挂到 body，得写成全局 ---------- */
+/* 导航是深色轨道，弹层如果还是白底会突然刺眼；这里跟着导航配色走 */
+html .el-menu--vertical {
+  --el-menu-bg-color: var(--lite-nav-brand-bg);
+  --el-menu-text-color: var(--lite-nav-text);
+  --el-menu-hover-bg-color: var(--lite-nav-hover);
+  --el-menu-active-color: #ffffff;
+  --el-menu-item-height: 38px;
+  --el-menu-item-font-size: 13px;
+}
+
+html .el-menu--vertical .el-menu-item {
+  color: var(--lite-nav-text);
+  border-radius: 6px;
+  margin: 2px 6px;
+}
+
+html .el-menu--vertical .el-menu-item:hover {
+  background: var(--lite-nav-hover);
+  color: var(--lite-nav-text-strong);
+}
+
+html .el-menu--vertical .el-menu-item.is-active {
+  background: var(--lite-nav-active-bg);
+  color: #ffffff;
+  font-weight: 500;
 }

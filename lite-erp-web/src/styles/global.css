@@ -8,8 +8,8 @@ body,
   height: 100%;
   margin: 0;
   padding: 0;
-  font-family: system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'HarmonyOS Sans SC',
-    'Microsoft YaHei', sans-serif;
+  font-family: var(--lite-font-sans);
+  font-size: 13px;
   -webkit-font-smoothing: antialiased;
   background: var(--lite-bg);
   color: var(--lite-text);
@@ -45,6 +45,23 @@ body,
   border-radius: var(--lite-radius);
   border: 1px solid var(--lite-border);
   padding: 16px;
+  box-shadow: var(--lite-shadow-sm);
+}
+
+/* 卡片抬头：统一 13px/600，与正文拉开一档但不超过页面标题 */
+.card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--lite-text);
+}
+
+.card-title .muted {
+  font-weight: 400;
 }
 
 .muted {
@@ -68,6 +85,7 @@ body,
   border: 1px solid var(--lite-border);
   border-radius: var(--lite-radius);
   padding: 16px 18px;
+  box-shadow: var(--lite-shadow-sm);
 }
 
 .stat-card .label {
