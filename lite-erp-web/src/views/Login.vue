@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="login-page">
     <!-- 左：品牌区，讲清楚这是什么、能干什么，不放表单 -->
     <section class="brand-pane">
@@ -322,13 +322,25 @@ async function savePassword() {
   background: var(--lite-bg);
 }
 
+/* 琛ㄥ崟钀藉湪鐏板簳涓婁細鏄惧緱椋橈紝缁欎竴寮犲崱鎶婂畠鍘嬩綇 */
 .form-inner {
   width: 100%;
-  max-width: 360px;
+  max-width: 380px;
+  padding: 30px 28px 26px;
+  background: var(--lite-surface);
+  border: 1px solid var(--lite-border);
+  border-radius: 16px;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 16px 36px -18px rgba(15, 23, 42, 0.18);
+}
+
+:global(html[data-theme='dark']) .form-inner {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .form-head {
-  margin-bottom: 26px;
+  margin-bottom: 22px;
 }
 
 .logo-sm {
@@ -341,8 +353,9 @@ async function savePassword() {
 
 .form-head h2 {
   margin: 0 0 6px;
-  font-size: 22px;
+  font-size: 23px;
   font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .form-head p {
