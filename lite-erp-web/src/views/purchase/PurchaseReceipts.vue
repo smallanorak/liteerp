@@ -16,7 +16,7 @@
         <el-table-column v-if="colPrefs.showCol('供应商')" prop="supplierName" label="供应商" min-width="170" show-overflow-tooltip />
         <el-table-column v-if="colPrefs.showCol('仓库')" prop="warehouseName" label="仓库" width="110" />
         <el-table-column v-if="colPrefs.showCol('入库日期')" prop="receiptDate" label="入库日期" width="120" sortable="custom" />
-        <el-table-column v-if="colPrefs.showCol('金额')" prop="totalAmount" sortable="custom" label="金额" width="130" align="right">
+        <el-table-column v-if="colPrefs.showCol('金额')" prop="totalAmount" sortable="custom" label="金额" width="140" align="right">
           <template #default="{ row }">{{ money(row.totalAmount) }}</template>
         </el-table-column>
         <el-table-column v-if="colPrefs.showCol('状态')" label="状态" width="100" align="center">
@@ -42,8 +42,8 @@
         <el-table-column prop="materialCode" label="编码" width="110" />
         <el-table-column prop="materialName" label="物料" min-width="170" />
         <el-table-column prop="unitName" label="单位" width="70" />
-        <el-table-column prop="qty" label="数量" width="110" align="right" />
-        <el-table-column prop="price" label="单价" width="110" align="right" />
+        <el-table-column prop="qty" label="数量" width="120" align="right" />
+        <el-table-column prop="price" label="单价" width="120" align="right" />
         <el-table-column prop="amount" label="金额" width="120" align="right" />
       </el-table>
     </el-dialog>

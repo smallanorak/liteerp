@@ -24,7 +24,7 @@
             size="small">{{ row.bucket }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="qty" label="数量" width="110" align="right" />
+      <el-table-column prop="qty" label="数量" width="120" align="right" />
       <el-table-column label="金额" width="140" align="right">
         <template #default="{ row }">{{ money(row.amount) }}</template>
       </el-table-column>

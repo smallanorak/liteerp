@@ -280,3 +280,13 @@ html[data-theme='dark'] .stat-card,
 html[data-theme='dark'] .kpi {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
+
+/* ---------- 表格行线：单元格走极浅线，表头下沿单独加重一条 ---------- */
+/* 放在最后并抬特异性，否则会被 Element 的 --el-table-border-color 盖回 --lite-border */
+html body .el-table td.el-table__cell {
+  border-bottom: 1px solid var(--lite-row-line);
+}
+
+html body .el-table th.el-table__cell {
+  border-bottom: 1px solid var(--lite-border-strong);
+}

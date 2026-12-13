@@ -109,13 +109,13 @@
         </el-table-column>
         <el-table-column label="数量" width="140">
           <template #default="{ row }">
-            <el-input-number v-model="row.qty" :min="0.0001" :precision="4" :controls="false" style="width: 100%" />
+            <el-input-number v-model="row.qty" :min="0.001" :precision="3" :controls="false" style="width: 100%" />
           </template>
         </el-table-column>
         <el-table-column label="单价" width="150">
           <template #default="{ row }">
-            <el-input-number v-model="row.price" :min="0" :precision="4" :controls="false"
-              :disabled="form.adjustType === 'LOSS'" :placeholder="form.adjustType === 'LOSS' ? '按均价' : '0.0000'"
+            <el-input-number v-model="row.price" :min="0" :precision="2" :controls="false"
+              :disabled="form.adjustType === 'LOSS'" :placeholder="form.adjustType === 'LOSS' ? '按均价' : '0.00'"
               style="width: 100%" />
           </template>
         </el-table-column>

@@ -45,7 +45,7 @@
           <span :class="Number(row.shelfDays) <= 7 ? 'warn-text' : ''">{{ row.shelfDays }} 天</span>
         </template>
       </el-table-column>
-      <el-table-column prop="qty" label="数量" width="110" align="right" />
+      <el-table-column prop="qty" label="数量" width="120" align="right" />
     </el-table>
   </div>
 </template>

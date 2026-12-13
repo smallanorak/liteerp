@@ -2,7 +2,7 @@
   <el-dialog
     :model-value="modelValue"
     :title="form.id ? '编辑采购订单' : '新建采购订单'"
-    width="1040px"
+    width="min(1040px, 92vw)"
     top="5vh"
     class="order-dialog"
     @update:model-value="(v) => emit('update:modelValue', v)"
@@ -53,8 +53,8 @@
           <template #default="{ row, $index }">
             <el-input-number
               v-model="row.qty"
-              :min="0.0001"
-              :precision="4"
+              :min="0.001"
+              :precision="3"
               :controls="false"
               style="width: 100%"
               @keyup.enter="addRowIfLast($index)"
@@ -68,7 +68,7 @@
             <el-input-number
               v-model="row.price"
               :min="0"
-              :precision="4"
+              :precision="2"
               :controls="false"
               style="width: 100%"
               @keyup.enter="addRowIfLast($index)"

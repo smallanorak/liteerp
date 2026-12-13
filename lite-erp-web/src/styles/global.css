@@ -298,3 +298,14 @@ html .el-table .el-button.is-link {
   min-height: 28px;
   padding: 0 6px;
 }
+
+/* 弹窗宽度兜底：小屏/分屏下不再横向溢出（写死的 1040px 也受这一档约束） */
+html .el-dialog {
+  max-width: 94vw;
+}
+
+/* 单据弹窗里的明细表在窄屏保留横向滚动，不挤压输入框 */
+html .order-dialog .items-table .el-table__body-wrapper,
+html .order-dialog .items-table .el-scrollbar__wrap {
+  overflow-x: auto;
+}

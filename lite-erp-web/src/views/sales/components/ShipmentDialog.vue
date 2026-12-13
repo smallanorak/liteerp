@@ -26,7 +26,7 @@
       </el-table-column>
       <el-table-column label="本次出库" width="140">
         <template #default="{ row }">
-          <el-input-number v-model="row.qty" :min="0" :precision="4" :controls="false" style="width: 100%" />
+          <el-input-number v-model="row.qty" :min="0.001" :precision="3" :controls="false" style="width: 100%" />
         </template>
       </el-table-column>
       <el-table-column label="批次号" width="170">

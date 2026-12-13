@@ -48,7 +48,7 @@
       <el-table :data="detail?.items || []" border size="small">
         <el-table-column prop="materialCode" label="编码" width="110" />
         <el-table-column prop="materialName" label="物料" min-width="170" />
-        <el-table-column prop="qty" label="数量" width="110" align="right" />
+        <el-table-column prop="qty" label="数量" width="120" align="right" />
         <el-table-column prop="price" label="售价" width="110" align="right" />
         <el-table-column prop="amount" label="销售额" width="120" align="right" />
         <el-table-column prop="costAmount" label="成本" width="110" align="right" />

@@ -21,7 +21,7 @@
         <el-table-column v-if="colPrefs.showCol('原出库单')" prop="shipmentNo" label="原出库单" width="180" />
         <el-table-column v-if="colPrefs.showCol('客户')" prop="customerName" label="客户" min-width="160" show-overflow-tooltip />
         <el-table-column v-if="colPrefs.showCol('退货日期')" prop="returnDate" label="退货日期" width="115" sortable="custom" />
-        <el-table-column v-if="colPrefs.showCol('金额')" prop="totalAmount" sortable="custom" label="金额" width="130" align="right">
+        <el-table-column v-if="colPrefs.showCol('金额')" prop="totalAmount" sortable="custom" label="金额" width="140" align="right">
           <template #default="{ row }">{{ money(row.totalAmount) }}</template>
         </el-table-column>
         <el-table-column v-if="colPrefs.showCol('状态')" label="状态" width="95" align="center">

@@ -84,14 +84,14 @@
         <el-table :data="diff.unbilledReceipts || []" border size="small" max-height="240">
           <el-table-column prop="docNo" label="入库单" width="180" />
           <el-table-column prop="partnerName" label="供应商" min-width="160" />
-          <el-table-column prop="amount" label="金额" width="130" align="right" />
+          <el-table-column prop="amount" label="金额" width="140" align="right" />
         </el-table>
 
         <el-divider content-position="left">已出库未开票</el-divider>
         <el-table :data="diff.unbilledShipments || []" border size="small" max-height="240">
           <el-table-column prop="docNo" label="出库单" width="180" />
           <el-table-column prop="partnerName" label="客户" min-width="160" />
-          <el-table-column prop="amount" label="金额" width="130" align="right" />
+          <el-table-column prop="amount" label="金额" width="140" align="right" />
         </el-table>
 
         <el-divider content-position="left">未对单发票</el-divider>
