@@ -2,6 +2,7 @@ import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import App from './App.vue'
 import router from './router'
+import './styles/theme.css'
 import './styles/global.css'
 
 // 全量引入 Element Plus 会把 1.2 MB 的组件库塞进首屏。

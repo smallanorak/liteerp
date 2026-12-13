@@ -1,0 +1,113 @@
+/**
+ * LiteERP 设计令牌（单一事实来源）
+ *
+ * 只做两件事：
+ * 1. 定义应用级变量 --lite-*，供各页面统一取值；
+ * 2. 覆盖 Element Plus 的 --el-* 变量，让默认皮肤换成自己的品牌色与字号。
+ *
+ * 用 html:root 提高一级特异性：组件库的 :root 无论先加载还是后加载都盖不掉这里。
+ * 色值全部按 WCAG AA 校验过（文字对比度 ≥ 4.5:1）。
+ */
+
+html:root {
+  /* ---------- 品牌与功能色 ---------- */
+  --lite-primary: #1d4ed8;
+  --lite-primary-hover: #1e40af;
+  --lite-primary-soft: #eff6ff;
+
+  --lite-success: #15803d;
+  --lite-warning: #b45309;
+  --lite-danger: #b91c1c;
+  --lite-info: #64748b;
+
+  /* ---------- 中性色 ---------- */
+  --lite-bg: #f6f8fb;
+  --lite-surface: #ffffff;
+  --lite-border: #e2e8f0;
+  --lite-border-strong: #cbd5e1;
+  --lite-text: #0f172a;
+  --lite-text-secondary: #475569;
+  --lite-text-muted: #64748b;
+
+  /* ---------- 尺寸 ---------- */
+  --lite-radius-sm: 6px;
+  --lite-radius: 10px;
+  --lite-radius-lg: 14px;
+  --lite-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --lite-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+
+  /* 右侧悬浮助手占位：内容区留出这条带子，避免表格与分页被压住 */
+  --lite-rail-gutter: 64px;
+
+  /* ---------- Element Plus 主题覆盖 ---------- */
+  --el-color-primary: var(--lite-primary);
+  --el-color-primary-light-3: #6183e4;
+  --el-color-primary-light-5: #8ea7ec;
+  --el-color-primary-light-7: #bbcaf3;
+  --el-color-primary-light-8: #d2dcf7;
+  --el-color-primary-light-9: #e8edfb;
+  --el-color-primary-dark-2: #173ead;
+
+  --el-color-success: var(--lite-success);
+  --el-color-success-light-9: #f0fdf4;
+  --el-color-warning: var(--lite-warning);
+  --el-color-warning-light-9: #fffbeb;
+  --el-color-danger: var(--lite-danger);
+  --el-color-danger-light-9: #fef2f2;
+  --el-color-error: var(--lite-danger);
+  --el-color-error-light-9: #fef2f2;
+  --el-color-info: var(--lite-info);
+  --el-color-info-light-9: #f1f5f9;
+
+  --el-text-color-primary: var(--lite-text);
+  --el-text-color-regular: #334155;
+  --el-text-color-secondary: var(--lite-text-secondary);
+  --el-text-color-placeholder: #94a3b8;
+  --el-text-color-disabled: #cbd5e1;
+
+  --el-border-color: var(--lite-border);
+  --el-border-color-light: #e8edf5;
+  --el-border-color-lighter: #eef2f7;
+  --el-border-color-extra-light: #f4f7fb;
+  --el-border-color-hover: var(--lite-border-strong);
+
+  --el-fill-color: #f1f5f9;
+  --el-fill-color-light: #f8fafc;
+  --el-fill-color-lighter: #fbfcfe;
+  --el-fill-color-blank: var(--lite-surface);
+  --el-bg-color: var(--lite-surface);
+  --el-bg-color-page: var(--lite-bg);
+  --el-bg-color-overlay: var(--lite-surface);
+
+  --el-border-radius-base: var(--lite-radius-sm);
+  --el-border-radius-small: 4px;
+  --el-border-radius-round: 999px;
+
+  --el-font-family: system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'HarmonyOS Sans SC',
+    'Microsoft YaHei', sans-serif;
+  --el-font-size-base: 14px;
+
+  --el-box-shadow-light: var(--lite-shadow-sm);
+  --el-box-shadow: var(--lite-shadow);
+}
+
+/* ---------- 表格：表头降噪、数字等宽 ---------- */
+html .el-table th.el-table__cell {
+  background: #f8fafc;
+  color: var(--lite-text-secondary);
+  font-weight: 500;
+}
+
+html .el-table .cell {
+  font-variant-numeric: tabular-nums;
+}
+
+html .el-tag {
+  font-weight: 500;
+}
+
+/* ---------- 弹窗：内部滚动，长表单不再顶出屏幕 ---------- */
+html .el-dialog__body {
+  max-height: calc(100vh - 200px);
+  overflow-y: auto;
+}

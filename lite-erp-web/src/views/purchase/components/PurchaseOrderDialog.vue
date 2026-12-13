@@ -2,8 +2,9 @@
   <el-dialog
     :model-value="modelValue"
     :title="form.id ? '编辑采购订单' : '新建采购订单'"
-    width="880px"
-    top="6vh"
+    width="1040px"
+    top="5vh"
+    class="order-dialog"
     @update:model-value="(v) => emit('update:modelValue', v)"
   >
     <el-form :model="form" label-width="90px">
@@ -32,7 +33,7 @@
         <el-input v-model="form.remark" />
       </el-form-item>
 
-      <el-table :data="form.items" border size="small">
+      <el-table :data="form.items" border size="small" max-height="380" class="items-table">
         <el-table-column label="物料" min-width="220">
           <template #default="{ row }">
             <el-select v-model="row.materialId" filterable remote :remote-method="searchMaterials"
@@ -41,14 +42,14 @@
             </el-select>
           </template>
         </el-table-column>
-        <el-table-column label="单位" width="110">
+        <el-table-column label="单位" width="96">
           <template #default="{ row }">
             <el-select v-model="row.unit" size="small" style="width: 100%" @change="(v) => onUnitChange(row, v)">
               <el-option v-for="u in unitOptions(row)" :key="u" :label="u" :value="u" />
             </el-select>
           </template>
         </el-table-column>
-        <el-table-column label="数量" width="145">
+        <el-table-column label="数量" width="128">
           <template #default="{ row, $index }">
             <el-input-number
               v-model="row.qty"
@@ -62,7 +63,7 @@
             <div v-if="qtyError(row)" class="field-error">{{ qtyError(row) }}</div>
           </template>
         </el-table-column>
-        <el-table-column label="单价" width="145">
+        <el-table-column label="单价" width="128">
           <template #default="{ row, $index }">
             <el-input-number
               v-model="row.price"
@@ -76,15 +77,15 @@
             <div v-if="priceError(row)" class="field-error">{{ priceError(row) }}</div>
           </template>
         </el-table-column>
-        <el-table-column label="折合" width="130" align="right">
+        <el-table-column label="折合" width="104" align="right">
           <template #default="{ row }">
             <span class="muted">{{ mainQtyText(row) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="金额" width="120" align="right">
+        <el-table-column label="金额" width="128" align="right" fixed="right" class-name="col-amount">
           <template #default="{ row }">{{ money((row.qty || 0) * (row.price || 0)) }}</template>
         </el-table-column>
-        <el-table-column width="60" align="center">
+        <el-table-column width="56" align="center" fixed="right">
           <template #default="{ $index }">
             <el-button link type="danger" @click="form.items.splice($index, 1)">删</el-button>
           </template>
@@ -93,7 +94,8 @@
       <el-button class="add-row" @click="addItem">+ 添加明细行</el-button>
 
       <div class="total-line">
-        合计：<strong>{{ money(formTotal) }}</strong>
+        <span class="total-label">合计</span>
+        <strong class="total-value">¥ {{ money(formTotal) }}</strong>
       </div>
     </el-form>
     <template #footer>
@@ -271,14 +273,38 @@ async function save() {
   border-style: dashed;
 }
 .total-line {
-  margin-top: 12px;
-  text-align: right;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--lite-border);
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 10px;
   font-size: 14px;
+}
+.total-label {
+  color: var(--lite-text-secondary);
+}
+.total-value {
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--lite-text);
 }
 .field-error {
   margin-top: 2px;
   font-size: 12px;
   line-height: 1.3;
-  color: #e6533c;
+  color: var(--lite-danger);
+}
+
+/* 明细区：数字右对齐 + 等宽，长表单在弹窗内滚动 */
+.items-table :deep(.el-input-number .el-input__inner) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.items-table :deep(.col-amount .cell) {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
 }
 </style>

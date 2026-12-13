@@ -476,7 +476,7 @@ async function consumeSse(resp, onEvent) {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--lite-border);
 }
 
 /* 悬浮栏被拖到屏幕左半边时，面板翻到右侧 */
@@ -495,7 +495,7 @@ async function consumeSse(resp, onEvent) {
   align-items: center;
   justify-content: space-between;
   padding: 12px 14px;
-  background: #2563eb;
+  background: var(--lite-primary);
   color: #fff;
 }
 
@@ -516,7 +516,7 @@ async function consumeSse(resp, onEvent) {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  background: #f7f8fa;
+  background: var(--lite-bg);
 }
 
 .msg {
@@ -543,7 +543,7 @@ async function consumeSse(resp, onEvent) {
 }
 
 .msg.user .bubble {
-  background: #2563eb;
+  background: var(--lite-primary);
   color: #fff;
   border-bottom-right-radius: 4px;
 }
@@ -551,7 +551,7 @@ async function consumeSse(resp, onEvent) {
 .msg.assistant .bubble {
   background: #fff;
   color: #1f2937;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--lite-border);
   border-bottom-left-radius: 4px;
 }
 
@@ -577,7 +577,7 @@ async function consumeSse(resp, onEvent) {
 }
 
 .fb span:hover {
-  color: #2563eb;
+  color: var(--lite-primary);
 }
 
 .faq-quick {
@@ -591,7 +591,7 @@ async function consumeSse(resp, onEvent) {
 
 .faq-quick span {
   font-size: 12px;
-  color: #2563eb;
+  color: var(--lite-primary);
   background: #eff6ff;
   padding: 5px 10px;
   border-radius: 14px;
@@ -603,7 +603,7 @@ async function consumeSse(resp, onEvent) {
   align-items: flex-end;
   gap: 8px;
   padding: 10px;
-  border-top: 1px solid #e5e7eb;
+  border-top: 1px solid var(--lite-border);
   background: #fff;
 }
 
@@ -620,7 +620,7 @@ async function consumeSse(resp, onEvent) {
 }
 
 .faq-input textarea:focus {
-  border-color: #2563eb;
+  border-color: var(--lite-primary);
 }
 
 .faq-send {
@@ -628,7 +628,7 @@ async function consumeSse(resp, onEvent) {
   height: 34px;
   cursor: pointer;
   color: #fff;
-  background: #2563eb;
+  background: var(--lite-primary);
   border-radius: 10px;
   padding: 7px;
 }
@@ -675,12 +675,12 @@ async function consumeSse(resp, onEvent) {
 .fb-select:focus,
 .fb-input:focus,
 .fb-textarea:focus {
-  border-color: #2563eb;
+  border-color: var(--lite-primary);
 }
 
 .feedback-foot {
   padding: 10px 14px;
-  border-top: 1px solid #e5e7eb;
+  border-top: 1px solid var(--lite-border);
   background: #fff;
 }
 
@@ -689,14 +689,14 @@ async function consumeSse(resp, onEvent) {
   padding: 10px 0;
   border: none;
   border-radius: 10px;
-  background: #2563eb;
+  background: var(--lite-primary);
   color: #fff;
   font-size: 14px;
   cursor: pointer;
 }
 
 .fb-submit:hover {
-  background: #1d4ed8;
+  background: var(--lite-primary-hover);
 }
 
 .fb-submit:disabled {
@@ -711,7 +711,7 @@ async function consumeSse(resp, onEvent) {
   align-items: center;
   gap: 4px;
   background: #fff;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--lite-border);
   border-radius: 24px;
   padding: 6px;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
@@ -740,7 +740,7 @@ async function consumeSse(resp, onEvent) {
 
 .rail-btn:hover {
   background: #eff6ff;
-  color: #2563eb;
+  color: var(--lite-primary);
 }
 
 .rail-avatar {
@@ -750,7 +750,7 @@ async function consumeSse(resp, onEvent) {
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: #2563eb;
+  background: var(--lite-primary);
   color: #fff;
   font-size: 20px;
   cursor: grab;
