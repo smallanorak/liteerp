@@ -41,7 +41,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { ArrowDown } from '@element-plus/icons-vue'
 
 /**
@@ -62,6 +62,7 @@ const moreBtn = ref(null)
 /**
  * el-popover 的 reference 会重挂触发元素的 attrs，aria-haspopup / aria-expanded
  * 传进去留不住（只有 aria-label 能落到 button 上），所以在 DOM 层直接写入。
+ * 展开/收起会触发 reference 重渲染，必须等这一帧渲染完再写，否则会被新 vnode 抹掉。
  */
 function syncAria(open) {
   const el = moreBtn.value?.$el
@@ -70,7 +71,12 @@ function syncAria(open) {
   el.setAttribute('aria-expanded', open ? 'true' : 'false')
 }
 
-watch(moreOpen, syncAria)
+async function syncAriaAfterRender(open) {
+  await nextTick()
+  syncAria(open)
+}
+
+watch(moreOpen, syncAriaAfterRender)
 onMounted(() => syncAria(false))
 // 单个次要动作直接平铺，两个及以上才收进「更多」
 const flat = computed(() => (more.value.length === 1 ? more.value[0] : null))

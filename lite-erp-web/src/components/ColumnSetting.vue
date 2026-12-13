@@ -25,7 +25,7 @@
 </template>
 
 <script setup>
-import { onMounted, ref, watch } from 'vue'
+import { nextTick, onMounted, ref, watch } from 'vue'
 
 defineProps({
   prefs: { type: Object, required: true }
@@ -34,7 +34,7 @@ defineProps({
 const open = ref(false)
 const btn = ref(null)
 
-// 同 RowActions：el-popover 的 reference 会丢掉 aria-haspopup / aria-expanded，DOM 层补
+// 同 RowActions：el-popover 的 reference 会丢掉 aria-haspopup / aria-expanded，DOM 层补，且要等重渲染之后
 function syncAria(v) {
   const el = btn.value?.$el
   if (!el) return
@@ -42,7 +42,12 @@ function syncAria(v) {
   el.setAttribute('aria-expanded', v ? 'true' : 'false')
 }
 
-watch(open, syncAria)
+async function syncAriaAfterRender(v) {
+  await nextTick()
+  syncAria(v)
+}
+
+watch(open, syncAriaAfterRender)
 onMounted(() => syncAria(false))
 </script>
 
