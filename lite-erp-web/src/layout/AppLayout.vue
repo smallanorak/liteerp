@@ -116,10 +116,9 @@
         </el-icon>
         <span class="title">{{ route.meta.title }}</span>
         <div class="spacer"></div>
-        <el-tag size="small" type="info" effect="plain">{{ userStore.user?.tenantName }}</el-tag>
-        <el-tag v-if="!userStore.isAdmin && userStore.roleNames.length" size="small" effect="plain">
-          {{ userStore.roleNames.join(' / ') }}
-        </el-tag>
+        <span class="tenant-chip" v-if="userStore.user?.tenantName">
+          <el-icon><OfficeBuilding /></el-icon>{{ userStore.user.tenantName }}
+        </span>
         <el-dropdown class="pref-dropdown" @command="onDensityCommand">
           <el-button link class="pref-btn">
             <el-icon><Operation /></el-icon>
@@ -178,7 +177,14 @@
           </span>
           <template #dropdown>
             <el-dropdown-menu>
-              <el-dropdown-item command="logout">退出登录</el-dropdown-item>
+              <div class="user-card">
+                <div class="user-card__name">{{ userStore.user?.realName || userStore.user?.username }}</div>
+                <div class="user-card__meta">
+                  <span v-if="userStore.user?.tenantName">账套 {{ userStore.user.tenantName }}</span>
+                  <span v-if="userStore.roleNames.length">{{ userStore.roleNames.join(' / ') }}</span>
+                </div>
+              </div>
+              <el-dropdown-item command="logout" divided>退出登录</el-dropdown-item>
             </el-dropdown-menu>
           </template>
         </el-dropdown>
@@ -410,6 +416,23 @@ html[data-theme='dark'] .aside {
   font-size: 12px;
 }
 
+.tenant-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--lite-surface-2);
+  border: 1px solid var(--lite-border);
+  color: var(--lite-text-secondary);
+  font-size: 12px;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .header-divider {
   width: 1px;
   height: 18px;
@@ -449,6 +472,25 @@ html[data-theme='dark'] .aside {
 .user-name {
   font-size: 13px;
   color: var(--lite-text-secondary);
+}
+
+.user-card {
+  padding: 10px 14px 8px;
+  min-width: 180px;
+}
+
+.user-card__name {
+  font-weight: 600;
+  color: var(--lite-text);
+}
+
+.user-card__meta {
+  margin-top: 2px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 12px;
+  color: var(--lite-text-muted);
 }
 
 .user-arrow {
