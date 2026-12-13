@@ -212,12 +212,28 @@ body,
 
 /* 空表格给一点呼吸空间，别让「暂无数据」贴在表头上 */
 html .el-table__empty-block {
-  min-height: 132px;
+  min-height: 168px;
 }
 
 html .el-table__empty-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
   color: var(--lite-text-muted);
   font-size: 13px;
+  line-height: 1.6;
+}
+
+/* 空态图标：一个淡描边的空托盘，比纯文字更能说明「这里本该有内容」 */
+html .el-table__empty-text::before {
+  content: "";
+  width: 40px;
+  height: 40px;
+  background: currentColor;
+  opacity: 0.22;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 14h4l1.5 2.5h5L16 14h4'/%3E%3Cpath d='M5.5 14 7 5.5h10L18.5 14'/%3E%3Cpath d='M4 14v3.5A1.5 1.5 0 0 0 5.5 19h13a1.5 1.5 0 0 0 1.5-1.5V14'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 14h4l1.5 2.5h5L16 14h4'/%3E%3Cpath d='M5.5 14 7 5.5h10L18.5 14'/%3E%3Cpath d='M4 14v3.5A1.5 1.5 0 0 0 5.5 19h13a1.5 1.5 0 0 0 1.5-1.5V14'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
 /* 滚动条细一档：深色下默认滚动条是一条亮灰，很跳 */
