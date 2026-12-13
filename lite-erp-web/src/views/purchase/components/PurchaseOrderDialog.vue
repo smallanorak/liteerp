@@ -99,8 +99,11 @@
       </div>
     </el-form>
     <template #footer>
-      <el-button @click="emit('update:modelValue', false)">取消</el-button>
-      <el-button type="primary" :loading="saving" @click="save">保存草稿</el-button>
+      <el-button :disabled="saving" @click="emit('update:modelValue', false)">取消</el-button>
+      <el-button :loading="savingMode === 'draft'" :disabled="saving" @click="saveDraft">保存草稿</el-button>
+      <el-button type="primary" :loading="savingMode === 'submit'" :disabled="saving" @click="saveAndSubmit">
+        保存并提交
+      </el-button>
     </template>
   </el-dialog>
 </template>
@@ -126,6 +129,7 @@ const { pool: materialPool, options: materialOptions, search: searchMaterials, e
   useMaterialPool(computed(() => props.materials))
 
 const saving = ref(false)
+const savingMode = ref('')
 const form = reactive({ id: null, supplierId: null, warehouseId: null, orderDate: '', remark: '', items: [] })
 
 const formTotal = computed(() =>
@@ -242,26 +246,79 @@ watch(
   }
 )
 
-async function save() {
-  if (!form.supplierId) return ElMessage.warning('请选择供应商')
+/** 保存前的统一校验，两个入口共用 */
+function validate() {
+  if (!form.supplierId) {
+    ElMessage.warning('请选择供应商')
+    return false
+  }
   if (!form.items.length || form.items.some((i) => !i.materialId)) {
-    return ElMessage.warning('请补全明细行')
+    ElMessage.warning('请补全明细行')
+    return false
   }
   const badRows = form.items.filter((row) => qtyError(row) || priceError(row))
   if (badRows.length) {
-    return ElMessage.warning(`有 ${badRows.length} 行数量或单价不合法，已在对应字段下方标红`)
+    ElMessage.warning(`有 ${badRows.length} 行数量或单价不合法，已在对应字段下方标红`)
+    return false
   }
+  return true
+}
+
+/** 落库并返回单据 id：新建时后端返回新 id，编辑时沿用原 id */
+async function persist() {
+  const id = await purchaseApi.saveOrder({
+    ...form,
+    items: form.items.map(({ _rate, ...item }) => item)
+  })
+  return id ?? form.id
+}
+
+function close() {
+  emit('update:modelValue', false)
+  emit('saved')
+}
+
+async function saveDraft() {
+  if (!validate()) return
+  savingMode.value = 'draft'
   saving.value = true
   try {
-    await purchaseApi.saveOrder({
-      ...form,
-      items: form.items.map(({ _rate, ...item }) => item)
-    })
+    await persist()
     ElMessage.success('已保存草稿')
-    emit('update:modelValue', false)
-    emit('saved')
+    close()
+  } catch (e) {
+    // 保存本身失败：停在弹窗，已填内容不动，错误提示由请求拦截器统一给出
   } finally {
     saving.value = false
+    savingMode.value = ''
+  }
+}
+
+async function saveAndSubmit() {
+  if (!validate()) return
+  savingMode.value = 'submit'
+  saving.value = true
+  let docId
+  try {
+    docId = await persist()
+  } catch (e) {
+    // 没落库，什么都不用补偿
+    saving.value = false
+    savingMode.value = ''
+    return
+  }
+  try {
+    // silent：失败信息由这里统一成一句人话，避免再叠一条红色全局提示
+    const res = await purchaseApi.confirmOrder(docId, { silent: true })
+    ElMessage.success(res?.message || (res?.instanceId ? '已提交审批' : '已确认，可直接入库'))
+    close()
+  } catch (e) {
+    // 单据已经存成草稿，必须让用户知道"东西还在"，别以为白填了
+    ElMessage.warning('已保存为草稿，但提交失败：' + (e?.message || '请到列表手动提交'))
+    close()
+  } finally {
+    saving.value = false
+    savingMode.value = ''
   }
 }
 </script>

@@ -1,5 +1,5 @@
 <template>
-  <div class="page">
+  <div class="page" role="region" aria-label="采购退货列表" :aria-busy="loading ? 'true' : 'false'">
     <div class="page-toolbar">
       <el-input v-model="query.keyword" placeholder="单号 / 供应商" clearable style="width: 240px"
         @keyup.enter="reload" @clear="reload" />
@@ -9,6 +9,7 @@
         <el-option label="已红冲" value="REVERSED" />
         <el-option label="已作废" value="CANCELLED" />
       </el-select>
+      <DateRangeFilter v-model="query.dateRange" @change="reload" />
       <el-button @click="reload">查询</el-button>
       <ColumnSetting :prefs="colPrefs" />
       <div class="spacer"></div>
@@ -97,6 +98,8 @@
 <script setup>
 import ColumnSetting from '../../components/ColumnSetting.vue'
 import RowActions from '../../components/RowActions.vue'
+import DateRangeFilter from '../../components/DateRangeFilter.vue'
+import { withDateRange } from '../../utils/query'
 import { useColumnPrefs } from '../../composables/useColumnPrefs'
 
 const colPrefs = useColumnPrefs('pur-returns', ['退货单号', '原入库单', '供应商', '仓库', '退货日期', '金额', '状态'])
@@ -112,7 +115,7 @@ const can = (code) => userStore.can(code)
 const rows = ref([])
 const total = ref(0)
 const loading = ref(false)
-const query = reactive({ page: 1, size: 20, keyword: '', status: '' })
+const query = reactive({ page: 1, size: 20, keyword: '', status: '', dateRange: [] })
 
 const onSortChange = createSortChange(query, load)
 
@@ -140,7 +143,7 @@ function statusType(s) {
 async function load() {
   loading.value = true
   try {
-    const data = await purReturnApi.page({ ...query })
+    const data = await purReturnApi.page(withDateRange(query))
     rows.value = data.records
     total.value = data.total
   } finally {

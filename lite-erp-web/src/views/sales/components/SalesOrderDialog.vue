@@ -115,8 +115,11 @@
       </div>
     </el-form>
     <template #footer>
-      <el-button @click="emit('update:modelValue', false)">取消</el-button>
-      <el-button type="primary" :loading="saving" @click="save">保存草稿</el-button>
+      <el-button :disabled="saving" @click="emit('update:modelValue', false)">取消</el-button>
+      <el-button :loading="savingMode === 'draft'" :disabled="saving" @click="saveDraft">保存草稿</el-button>
+      <el-button type="primary" :loading="savingMode === 'submit'" :disabled="saving" @click="saveAndSubmit">
+        保存并提交
+      </el-button>
     </template>
   </el-dialog>
 </template>
@@ -152,6 +155,7 @@ const emptyForm = () => ({
 
 const form = reactive(emptyForm())
 const saving = ref(false)
+const savingMode = ref('')
 
 const formTotal = computed(() =>
   form.items.reduce((sum, item) => sum + Number(item.qty || 0) * Number(item.price || 0), 0)
@@ -331,27 +335,77 @@ watch(
   }
 )
 
-async function save() {
-  if (!form.customerId) return ElMessage.warning('请选择客户')
+/** 保存前的统一校验，两个入口共用 */
+function validate() {
+  if (!form.customerId) {
+    ElMessage.warning('请选择客户')
+    return false
+  }
   if (!form.items.length || form.items.some((i) => !i.materialId)) {
-    return ElMessage.warning('请补全明细行')
+    ElMessage.warning('请补全明细行')
+    return false
   }
   // 字段级错误已经在行下标红，这里只拦一次并说明有几处
   const badRows = form.items.filter((row) => qtyError(row) || priceError(row))
   if (badRows.length) {
-    return ElMessage.warning(`有 ${badRows.length} 行数量或单价不合法，已在对应字段下方标红`)
+    ElMessage.warning(`有 ${badRows.length} 行数量或单价不合法，已在对应字段下方标红`)
+    return false
   }
+  return true
+}
+
+/** 落库并返回单据 id：新建时后端返回新 id，编辑时沿用原 id */
+async function persist() {
+  const id = await salesApi.saveOrder({
+    ...form,
+    items: form.items.map(({ _rate, ...item }) => item)
+  })
+  return id ?? form.id
+}
+
+function close() {
+  emit('update:modelValue', false)
+  emit('saved')
+}
+
+async function saveDraft() {
+  if (!validate()) return
+  savingMode.value = 'draft'
   saving.value = true
   try {
-    await salesApi.saveOrder({
-      ...form,
-      items: form.items.map(({ _rate, ...item }) => item)
-    })
+    await persist()
     ElMessage.success('已保存草稿')
-    emit('update:modelValue', false)
-    emit('saved')
+    close()
+  } catch (e) {
+    // 保存本身失败：停在弹窗，已填内容不动，错误提示由请求拦截器统一给出
   } finally {
     saving.value = false
+    savingMode.value = ''
+  }
+}
+
+async function saveAndSubmit() {
+  if (!validate()) return
+  savingMode.value = 'submit'
+  saving.value = true
+  let docId
+  try {
+    docId = await persist()
+  } catch (e) {
+    saving.value = false
+    savingMode.value = ''
+    return
+  }
+  try {
+    const res = await salesApi.confirmOrder(docId, { silent: true })
+    ElMessage.success(res?.message || (res?.instanceId ? '已提交审批' : '已确认，可直接出库'))
+    close()
+  } catch (e) {
+    ElMessage.warning('已保存为草稿，但提交失败：' + (e?.message || '请到列表手动提交'))
+    close()
+  } finally {
+    saving.value = false
+    savingMode.value = ''
   }
 }
 </script>

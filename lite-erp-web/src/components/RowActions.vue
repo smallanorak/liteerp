@@ -7,6 +7,7 @@
     <el-button v-if="flat" link @click="flat.onClick()">{{ flat.label }}</el-button>
     <el-popover
       v-if="menu.length"
+      v-model:visible="moreOpen"
       trigger="click"
       placement="bottom-end"
       :width="120"
@@ -14,7 +15,14 @@
       popper-class="row-actions-pop"
     >
       <template #reference>
-        <el-button link type="info" class="row-actions__more">
+        <el-button
+          link
+          type="info"
+          class="row-actions__more"
+          aria-haspopup="true"
+          aria-label="更多操作"
+          :aria-expanded="moreOpen ? 'true' : 'false'"
+        >
           更多<el-icon class="row-actions__caret"><ArrowDown /></el-icon>
         </el-button>
       </template>
@@ -34,7 +42,7 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { ArrowDown } from '@element-plus/icons-vue'
 
 /**
@@ -48,6 +56,8 @@ const props = defineProps({
 })
 
 const more = computed(() => props.more.filter(Boolean))
+// 只在展开态才需要 aria-expanded，单行独立，无需提升
+const moreOpen = ref(false)
 // 单个次要动作直接平铺，两个及以上才收进「更多」
 const flat = computed(() => (more.value.length === 1 ? more.value[0] : null))
 const menu = computed(() => (more.value.length > 1 ? more.value : []))

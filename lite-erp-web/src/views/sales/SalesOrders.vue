@@ -1,5 +1,5 @@
 <template>
-  <div class="page">
+  <div class="page" role="region" aria-label="销售订单列表" :aria-busy="loading ? 'true' : 'false'">
     <div class="page-toolbar">
       <el-input v-model="query.keyword" placeholder="单号 / 客户" clearable style="width: 220px" @keyup.enter="reload" @clear="reload" />
       <el-select v-model="query.status" placeholder="全部状态" clearable style="width: 140px" @change="reload">
@@ -9,6 +9,7 @@
         <el-option label="已完成" value="CLOSED" />
         <el-option label="已作废" value="CANCELLED" />
       </el-select>
+      <DateRangeFilter v-model="query.dateRange" @change="reload" />
       <el-button @click="reload">查询</el-button>
       <ColumnSetting :prefs="colPrefs" />
       <div class="spacer"></div>
@@ -73,6 +74,8 @@
 <script setup>
 import ColumnSetting from '../../components/ColumnSetting.vue'
 import RowActions from '../../components/RowActions.vue'
+import DateRangeFilter from '../../components/DateRangeFilter.vue'
+import { withDateRange } from '../../utils/query'
 import { useColumnPrefs } from '../../composables/useColumnPrefs'
 
 const colPrefs = useColumnPrefs('sal-orders', ['单号', '客户', '下单日期', '发货仓库', '订单金额', '状态'])
@@ -93,7 +96,7 @@ const can = (code) => userStore.can(code)
 const rows = ref([])
 const total = ref(0)
 const loading = ref(false)
-const query = reactive({ page: 1, size: 20, keyword: '', status: '' })
+const query = reactive({ page: 1, size: 20, keyword: '', status: '', dateRange: [] })
 
 const onSortChange = createSortChange(query, load)
 
@@ -159,7 +162,7 @@ function statusType(s) {
 async function load() {
   loading.value = true
   try {
-    const data = await salesApi.orders({ ...query })
+    const data = await salesApi.orders(withDateRange(query))
     rows.value = data.records
     total.value = data.total
   } finally {
@@ -184,7 +187,7 @@ function openEdit(row) {
 
 async function submitOrder(row) {
   const res = await salesApi.confirmOrder(row.id)
-  ElMessage.success(res?.message || (res?.instanceId ? '已提交审批' : '订单已确认'))
+  ElMessage.success(res?.message || (res?.instanceId ? '已提交审批' : '已确认，可继续出库'))
   load()
 }
 

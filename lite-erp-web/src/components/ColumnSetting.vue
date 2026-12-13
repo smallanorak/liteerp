@@ -1,7 +1,9 @@
 <template>
-  <el-popover placement="bottom-end" :width="220" trigger="click">
+  <el-popover v-model:visible="open" placement="bottom-end" :width="220" trigger="click">
     <template #reference>
-      <el-button class="col-setting-btn"><el-icon><Operation /></el-icon>列设置</el-button>
+      <el-button class="col-setting-btn" aria-haspopup="true" :aria-expanded="open ? 'true' : 'false'">
+        <el-icon><Operation /></el-icon>列设置
+      </el-button>
     </template>
     <div class="col-setting">
       <div class="col-setting__list">
@@ -23,9 +25,13 @@
 </template>
 
 <script setup>
+import { ref } from 'vue'
+
 defineProps({
   prefs: { type: Object, required: true }
 })
+
+const open = ref(false)
 </script>
 
 <style scoped>
