@@ -112,5 +112,6 @@ html .el-tag {
 /* ---------- 弹窗：内部滚动，长表单不再顶出屏幕 ---------- */
 html .el-dialog__body {
   max-height: calc(100vh - 200px);
-  overflow-y: auto;
+  /* 弹窗里的 el-row 有 -8px 负边距，只纵滚，别让它把横向滚动条带出来 */
+  overflow: hidden auto;
 }
