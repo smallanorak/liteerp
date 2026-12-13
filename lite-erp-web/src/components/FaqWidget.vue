@@ -470,7 +470,7 @@ async function consumeSse(resp, onEvent) {
   bottom: 0;
   width: min(360px, calc(100vw - 100px));
   height: min(520px, calc(100vh - 120px));
-  background: #fff;
+  background: var(--lite-surface);
   border-radius: 14px;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
   display: flex;
@@ -549,8 +549,8 @@ async function consumeSse(resp, onEvent) {
 }
 
 .msg.assistant .bubble {
-  background: #fff;
-  color: #1f2937;
+  background: var(--lite-surface);
+  color: var(--lite-text);
   border: 1px solid var(--lite-border);
   border-bottom-left-radius: 4px;
 }
@@ -569,7 +569,7 @@ async function consumeSse(resp, onEvent) {
   gap: 10px;
   margin-top: 4px;
   font-size: 12px;
-  color: #6b7280;
+  color: var(--lite-text-secondary);
 }
 
 .fb span {
@@ -585,14 +585,14 @@ async function consumeSse(resp, onEvent) {
   flex-wrap: wrap;
   gap: 8px;
   padding: 10px 14px;
-  border-top: 1px solid #eef0f3;
-  background: #fff;
+  border-top: 1px solid var(--lite-border);
+  background: var(--lite-surface);
 }
 
 .faq-quick span {
   font-size: 12px;
   color: var(--lite-primary);
-  background: #eff6ff;
+  background: var(--lite-primary-soft);
   padding: 5px 10px;
   border-radius: 14px;
   cursor: pointer;
@@ -604,13 +604,13 @@ async function consumeSse(resp, onEvent) {
   gap: 8px;
   padding: 10px;
   border-top: 1px solid var(--lite-border);
-  background: #fff;
+  background: var(--lite-surface);
 }
 
 .faq-input textarea {
   flex: 1;
   resize: none;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--lite-border-strong);
   border-radius: 10px;
   padding: 9px 11px;
   font-size: 14px;
@@ -650,7 +650,7 @@ async function consumeSse(resp, onEvent) {
 
 .fb-label {
   font-size: 13px;
-  color: #4b5563;
+  color: var(--lite-text-secondary);
   font-weight: 500;
 }
 
@@ -658,7 +658,7 @@ async function consumeSse(resp, onEvent) {
 .fb-input,
 .fb-textarea {
   width: 100%;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--lite-border-strong);
   border-radius: 10px;
   padding: 9px 11px;
   font-size: 14px;
@@ -681,7 +681,7 @@ async function consumeSse(resp, onEvent) {
 .feedback-foot {
   padding: 10px 14px;
   border-top: 1px solid var(--lite-border);
-  background: #fff;
+  background: var(--lite-surface);
 }
 
 .fb-submit {
@@ -710,7 +710,7 @@ async function consumeSse(resp, onEvent) {
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  background: #fff;
+  background: var(--lite-surface);
   border: 1px solid var(--lite-border);
   border-radius: 24px;
   padding: 6px;
@@ -732,14 +732,14 @@ async function consumeSse(resp, onEvent) {
   justify-content: center;
   border-radius: 50%;
   cursor: pointer;
-  color: #4b5563;
+  color: var(--lite-text-secondary);
   font-size: 18px;
   text-decoration: none;
   transition: all 0.15s;
 }
 
 .rail-btn:hover {
-  background: #eff6ff;
+  background: var(--lite-primary-soft);
   color: var(--lite-primary);
 }
 

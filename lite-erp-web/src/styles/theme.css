@@ -204,4 +204,17 @@ html[data-theme='dark'] {
   --el-mask-color: rgba(3, 7, 18, 0.72);
   --el-box-shadow-light: var(--lite-shadow-sm);
   --el-box-shadow: var(--lite-shadow);
+
+  /* 语义色浅底：Element 的 light-9 是写死的浅色，深色下会留一条白底提示条 */
+  --el-color-primary-light-9: rgba(59, 130, 246, 0.14);
+  --el-color-success-light-9: var(--lite-success-soft);
+  --el-color-warning-light-9: var(--lite-warning-soft);
+  --el-color-danger-light-9: var(--lite-danger-soft);
+  --el-color-error-light-9: var(--lite-danger-soft);
+  --el-color-info-light-9: #1a2438;
+}
+
+/* 浅底提示条在深色下补一圈描边，避免与页面底糊在一起 */
+html[data-theme='dark'] .el-alert.is-light {
+  border: 1px solid var(--lite-border);
 }
