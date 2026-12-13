@@ -176,7 +176,7 @@ html[data-theme='dark'] {
   --lite-text-secondary: #cbd5e1;
   --lite-text-muted: #94a3b8;
 
-  --lite-table-head: #172033;
+  --lite-table-head: #1c2740;
   --lite-table-row-hover: #1a2438;
   --lite-table-stripe: #141d2f;
 
@@ -185,7 +185,8 @@ html[data-theme='dark'] {
 
   --el-bg-color: var(--lite-surface);
   --el-bg-color-page: var(--lite-bg);
-  --el-bg-color-overlay: #16203380;
+  /* 弹窗/下拉要实色，半透明会把后面的表格透出来 */
+  --el-bg-color-overlay: #182338;
   --el-text-color-primary: var(--lite-text);
   --el-text-color-regular: #d5dee9;
   --el-text-color-secondary: var(--lite-text-secondary);
