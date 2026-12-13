@@ -10,13 +10,13 @@ export const DENSITIES = [
 ]
 
 export const THEMES = [
-  { value: 'system', label: '跟随系统' },
   { value: 'light', label: '浅色' },
-  { value: 'dark', label: '深色' }
+  { value: 'dark', label: '深色' },
+  { value: 'system', label: '跟随系统' }
 ]
 
 export const density = ref('standard')
-export const theme = ref('system')
+export const theme = ref('light')
 /** 当前实际是不是深色（选了「跟随系统」时由系统决定），图表等需要在运行时取色的地方读这个 */
 export const isDarkNow = ref(false)
 
@@ -61,7 +61,7 @@ export function initAppearance() {
   applyDensity(density.value)
 
   const savedTheme = localStorage.getItem(THEME_KEY)
-  theme.value = THEMES.some((t) => t.value === savedTheme) ? savedTheme : 'system'
+  theme.value = THEMES.some((t) => t.value === savedTheme) ? savedTheme : 'light'
   applyTheme(theme.value)
 
   // 选了「跟随系统」时，用户改系统主题要实时跟

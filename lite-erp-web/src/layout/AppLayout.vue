@@ -11,9 +11,6 @@
         :collapse="collapsed"
         router
         class="menu"
-        background-color="transparent"
-        text-color="#c7d2e4"
-        active-text-color="#ffffff"
       >
         <el-menu-item index="/dashboard" v-if="userStore.can('menu:dashboard')">
           <el-icon><DataBoard /></el-icon>
@@ -300,14 +297,10 @@ function onManualCommand(cmd) {
 }
 
 .aside {
-  background: #17233d;
+  background: var(--lite-nav-bg);
+  border-right: 1px solid var(--lite-nav-border);
   transition: width 0.2s;
   overflow-x: hidden;
-}
-
-html[data-theme='dark'] .aside {
-  background: #0d1526;
-  border-right: 1px solid var(--lite-border);
 }
 
 .brand {
@@ -316,8 +309,8 @@ html[data-theme='dark'] .aside {
   align-items: center;
   gap: 10px;
   padding: 0 16px;
-  color: #fff;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--lite-nav-brand-text);
+  border-bottom: 1px solid var(--lite-nav-border);
 }
 
 .brand.mini {
@@ -340,6 +333,7 @@ html[data-theme='dark'] .aside {
 
 .menu {
   border-right: none;
+  background: transparent;
 }
 
 /* 分组标签：菜单变长后靠它分段，字号压到 11px 不与一级菜单争层级 */
@@ -348,7 +342,7 @@ html[data-theme='dark'] .aside {
   margin: 12px 0 4px;
   font-size: 11px;
   letter-spacing: 0.06em;
-  color: rgba(148, 163, 184, 0.75);
+  color: var(--lite-nav-section);
   user-select: none;
 }
 
@@ -356,24 +350,28 @@ html[data-theme='dark'] .aside {
 .menu :deep(.el-menu-item) {
   margin: 2px 8px;
   border-radius: 6px;
-  color: rgba(226, 232, 240, 0.78);
+  color: var(--lite-nav-text);
+}
+
+.menu :deep(.el-sub-menu__title) {
+  color: var(--lite-nav-text);
 }
 
 .menu :deep(.el-menu-item:hover),
 .menu :deep(.el-sub-menu__title:hover) {
-  background: rgba(255, 255, 255, 0.06) !important;
-  color: #fff;
+  background: var(--lite-nav-hover) !important;
+  color: var(--lite-nav-text-strong);
 }
 
 .menu :deep(.el-menu-item.is-active) {
-  background: rgba(59, 130, 246, 0.18) !important;
-  color: #fff;
+  background: var(--lite-nav-active-bg) !important;
+  color: var(--lite-nav-active-text);
   font-weight: 500;
   box-shadow: inset 2px 0 0 var(--lite-primary);
 }
 
 .menu :deep(.el-sub-menu.is-active > .el-sub-menu__title) {
-  color: #fff;
+  color: var(--lite-nav-text-strong);
 }
 
 .menu :deep(.el-menu-item),

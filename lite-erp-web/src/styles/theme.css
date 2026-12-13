@@ -48,6 +48,17 @@ html:root {
   --lite-table-row-hover: #f8fafc;
   --lite-table-stripe: #fbfcfe;
 
+  /* 左侧导航：浅色下走白底，整屏不再压着一块深色 */
+  --lite-nav-bg: #ffffff;
+  --lite-nav-border: var(--lite-border);
+  --lite-nav-text: #475569;
+  --lite-nav-text-strong: #0f172a;
+  --lite-nav-hover: #f1f5f9;
+  --lite-nav-active-bg: #eff6ff;
+  --lite-nav-active-text: #1d4ed8;
+  --lite-nav-section: #94a3b8;
+  --lite-nav-brand-text: #0f172a;
+
   /* 行密度：紧凑 / 标准 / 宽松，由 AppLayout 的密度开关切换 */
   --lite-cell-py: 8px;
 
@@ -190,6 +201,16 @@ html[data-theme='dark'] {
   --lite-table-head: #1c2740;
   --lite-table-row-hover: #1a2438;
   --lite-table-stripe: #141d2f;
+
+  --lite-nav-bg: #0d1526;
+  --lite-nav-border: var(--lite-border);
+  --lite-nav-text: rgba(226, 232, 240, 0.78);
+  --lite-nav-text-strong: #ffffff;
+  --lite-nav-hover: rgba(255, 255, 255, 0.06);
+  --lite-nav-active-bg: rgba(59, 130, 246, 0.18);
+  --lite-nav-active-text: #ffffff;
+  --lite-nav-section: rgba(148, 163, 184, 0.75);
+  --lite-nav-brand-text: #ffffff;
 
   --lite-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   --lite-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
