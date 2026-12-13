@@ -3,8 +3,10 @@
     <el-button v-if="primary" link :type="primary.type || 'primary'" @click="primary.onClick">
       {{ primary.label }}
     </el-button>
+    <!-- 只剩一个次要动作时不再套「更多」，省一次点击 -->
+    <el-button v-if="flat" link @click="flat.onClick()">{{ flat.label }}</el-button>
     <el-popover
-      v-if="more.length"
+      v-if="menu.length"
       trigger="click"
       placement="bottom-end"
       :width="120"
@@ -18,7 +20,7 @@
       </template>
       <div class="row-actions__list">
         <el-button
-          v-for="a in more"
+          v-for="a in menu"
           :key="a.key"
           link
           :class="{ 'is-danger': a.danger }"
@@ -46,6 +48,9 @@ const props = defineProps({
 })
 
 const more = computed(() => props.more.filter(Boolean))
+// 单个次要动作直接平铺，两个及以上才收进「更多」
+const flat = computed(() => (more.value.length === 1 ? more.value[0] : null))
+const menu = computed(() => (more.value.length > 1 ? more.value : []))
 </script>
 
 <style scoped>
