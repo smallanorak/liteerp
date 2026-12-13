@@ -1,5 +1,5 @@
 <template>
-  <div class="page">
+  <div class="page" role="region" aria-label="审批中心" :aria-busy="loading ? 'true' : 'false'">
     <div class="card">
       <div class="page-toolbar approvals-toolbar">
         <ColumnSetting :prefs="activePrefs" />

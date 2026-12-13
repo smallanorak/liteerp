@@ -1,5 +1,5 @@
 <template>
-  <div class="page">
+  <div class="page" role="region" :aria-label="title + '档案列表'" :aria-busy="loading ? 'true' : 'false'">
     <div class="page-toolbar">
       <el-input
         v-model="keyword"

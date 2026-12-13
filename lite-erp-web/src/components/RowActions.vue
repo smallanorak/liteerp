@@ -16,12 +16,11 @@
     >
       <template #reference>
         <el-button
+          ref="moreBtn"
           link
           type="info"
           class="row-actions__more"
-          aria-haspopup="true"
           aria-label="更多操作"
-          :aria-expanded="moreOpen ? 'true' : 'false'"
         >
           更多<el-icon class="row-actions__caret"><ArrowDown /></el-icon>
         </el-button>
@@ -42,7 +41,7 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { ArrowDown } from '@element-plus/icons-vue'
 
 /**
@@ -58,6 +57,21 @@ const props = defineProps({
 const more = computed(() => props.more.filter(Boolean))
 // 只在展开态才需要 aria-expanded，单行独立，无需提升
 const moreOpen = ref(false)
+const moreBtn = ref(null)
+
+/**
+ * el-popover 的 reference 会重挂触发元素的 attrs，aria-haspopup / aria-expanded
+ * 传进去留不住（只有 aria-label 能落到 button 上），所以在 DOM 层直接写入。
+ */
+function syncAria(open) {
+  const el = moreBtn.value?.$el
+  if (!el) return
+  el.setAttribute('aria-haspopup', 'true')
+  el.setAttribute('aria-expanded', open ? 'true' : 'false')
+}
+
+watch(moreOpen, syncAria)
+onMounted(() => syncAria(false))
 // 单个次要动作直接平铺，两个及以上才收进「更多」
 const flat = computed(() => (more.value.length === 1 ? more.value[0] : null))
 const menu = computed(() => (more.value.length > 1 ? more.value : []))

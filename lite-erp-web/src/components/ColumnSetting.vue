@@ -1,7 +1,7 @@
 <template>
   <el-popover v-model:visible="open" placement="bottom-end" :width="220" trigger="click">
     <template #reference>
-      <el-button class="col-setting-btn" aria-haspopup="true" :aria-expanded="open ? 'true' : 'false'">
+      <el-button ref="btn" class="col-setting-btn">
         <el-icon><Operation /></el-icon>列设置
       </el-button>
     </template>
@@ -25,13 +25,25 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 
 defineProps({
   prefs: { type: Object, required: true }
 })
 
 const open = ref(false)
+const btn = ref(null)
+
+// 同 RowActions：el-popover 的 reference 会丢掉 aria-haspopup / aria-expanded，DOM 层补
+function syncAria(v) {
+  const el = btn.value?.$el
+  if (!el) return
+  el.setAttribute('aria-haspopup', 'true')
+  el.setAttribute('aria-expanded', v ? 'true' : 'false')
+}
+
+watch(open, syncAria)
+onMounted(() => syncAria(false))
 </script>
 
 <style scoped>
