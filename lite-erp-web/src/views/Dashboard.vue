@@ -1,7 +1,6 @@
 <template>
   <div class="page">
     <div class="page-toolbar">
-      <strong>经营看板</strong>
       <span class="muted">数据范围：当前租户 · 实时</span>
       <div class="spacer"></div>
       <el-button @click="load" :loading="loading"><el-icon><Refresh /></el-icon>刷新</el-button>
