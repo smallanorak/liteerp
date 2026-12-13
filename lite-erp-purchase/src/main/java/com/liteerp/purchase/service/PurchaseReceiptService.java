@@ -2,7 +2,7 @@ package com.liteerp.purchase.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.liteerp.common.api.PageQuery;
+import com.liteerp.common.api.DocDateQuery;
 import com.liteerp.common.api.PageResult;
 import com.liteerp.common.enums.BizType;
 import com.liteerp.common.enums.DocStatus;
@@ -70,7 +70,7 @@ public class PurchaseReceiptService {
     /** 插件回调在事务内触发：插件异常被吞掉，不会回滚已过账的单据 */
     private final com.liteerp.common.plugin.PluginRegistry pluginRegistry;
 
-    public PageResult<PurReceipt> page(PageQuery query, String status) {
+    public PageResult<PurReceipt> page(DocDateQuery query, String status) {
         QueryWrapper<PurReceipt> wrapper = new QueryWrapper<>();
         if (StringUtils.hasText(status)) {
             wrapper.eq("status", status);
@@ -79,6 +79,7 @@ public class PurchaseReceiptService {
             String kw = query.getKeyword().trim();
             wrapper.and(w -> w.like("doc_no", kw).or().like("supplier_name", kw).or().like("order_no", kw));
         }
+        query.applyDateRange(wrapper, "receipt_date");
         Sorts.apply(wrapper, query, SORTABLE);
         wrapper.orderByDesc("receipt_date").orderByDesc("created_at");
         return PageResult.of(receiptMapper.selectPage(new Page<>(query.getPage(), query.getSize()), wrapper));

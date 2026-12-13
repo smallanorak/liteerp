@@ -1,6 +1,6 @@
 package com.liteerp.purchase.controller;
 
-import com.liteerp.common.api.PageQuery;
+import com.liteerp.common.api.DocDateQuery;
 import com.liteerp.common.api.PageResult;
 import com.liteerp.common.api.Result;
 import com.liteerp.framework.audit.AuditLog;
@@ -51,7 +51,7 @@ public class PurchaseController {
 
     @Operation(summary = "采购订单分页")
     @GetMapping("/orders")
-    public Result<PageResult<PurOrder>> orders(PageQuery query,
+    public Result<PageResult<PurOrder>> orders(DocDateQuery query,
                                                @RequestParam(required = false) String status) {
         return Result.ok(orderService.page(query, status));
     }
@@ -119,7 +119,7 @@ public class PurchaseController {
 
     @Operation(summary = "入库单分页")
     @GetMapping("/receipts")
-    public Result<PageResult<PurReceipt>> receipts(PageQuery query,
+    public Result<PageResult<PurReceipt>> receipts(DocDateQuery query,
                                                    @RequestParam(required = false) String status) {
         return Result.ok(receiptService.page(query, status));
     }
@@ -189,7 +189,7 @@ public class PurchaseController {
 
     @Operation(summary = "退货单分页")
     @GetMapping("/returns")
-    public Result<PageResult<PurReturn>> returns(PageQuery query,
+    public Result<PageResult<PurReturn>> returns(DocDateQuery query,
                                                  @RequestParam(required = false) String status) {
         return Result.ok(returnService.page(query, status));
     }

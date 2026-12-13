@@ -2,7 +2,7 @@ package com.liteerp.sales.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.liteerp.common.api.PageQuery;
+import com.liteerp.common.api.DocDateQuery;
 import com.liteerp.common.api.PageResult;
 import com.liteerp.common.enums.BizType;
 import com.liteerp.common.enums.DocStatus;
@@ -66,7 +66,7 @@ public class SalReturnService {
     private final DocNoGenerator docNoGenerator;
     private final com.liteerp.common.plugin.PluginRegistry pluginRegistry;
 
-    public PageResult<SalReturn> page(PageQuery query, String status) {
+    public PageResult<SalReturn> page(DocDateQuery query, String status) {
         QueryWrapper<SalReturn> wrapper = new QueryWrapper<>();
         if (StringUtils.hasText(status)) {
             wrapper.eq("status", status);
@@ -75,6 +75,7 @@ public class SalReturnService {
             String kw = query.getKeyword().trim();
             wrapper.and(w -> w.like("doc_no", kw).or().like("customer_name", kw).or().like("shipment_no", kw));
         }
+        query.applyDateRange(wrapper, "return_date");
         Sorts.apply(wrapper, query, SORTABLE);
         wrapper.orderByDesc("return_date").orderByDesc("created_at");
         return PageResult.of(returnMapper.selectPage(new Page<>(query.getPage(), query.getSize()), wrapper));

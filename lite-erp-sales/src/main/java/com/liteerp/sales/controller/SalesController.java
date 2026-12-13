@@ -1,6 +1,6 @@
 package com.liteerp.sales.controller;
 
-import com.liteerp.common.api.PageQuery;
+import com.liteerp.common.api.DocDateQuery;
 import com.liteerp.common.api.PageResult;
 import com.liteerp.common.api.Result;
 import com.liteerp.framework.audit.AuditLog;
@@ -46,7 +46,7 @@ public class SalesController {
 
     @Operation(summary = "销售订单分页")
     @GetMapping("/orders")
-    public Result<PageResult<SalOrder>> orders(PageQuery query,
+    public Result<PageResult<SalOrder>> orders(DocDateQuery query,
                                                @RequestParam(required = false) String status) {
         return Result.ok(orderService.page(query, status));
     }
@@ -126,7 +126,7 @@ public class SalesController {
 
     @Operation(summary = "出库单分页")
     @GetMapping("/shipments")
-    public Result<PageResult<SalShipment>> shipments(PageQuery query,
+    public Result<PageResult<SalShipment>> shipments(DocDateQuery query,
                                                      @RequestParam(required = false) String status) {
         return Result.ok(shipmentService.page(query, status));
     }
@@ -196,7 +196,7 @@ public class SalesController {
 
     @Operation(summary = "退货单分页")
     @GetMapping("/returns")
-    public Result<PageResult<SalReturn>> returns(PageQuery query,
+    public Result<PageResult<SalReturn>> returns(DocDateQuery query,
                                                  @RequestParam(required = false) String status) {
         return Result.ok(returnService.page(query, status));
     }

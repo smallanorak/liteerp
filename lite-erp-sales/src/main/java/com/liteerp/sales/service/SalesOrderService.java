@@ -3,7 +3,7 @@ package com.liteerp.sales.service;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.liteerp.common.api.PageQuery;
+import com.liteerp.common.api.DocDateQuery;
 import com.liteerp.common.api.PageResult;
 import com.liteerp.common.enums.DocStatus;
 import com.liteerp.common.exception.BizException;
@@ -197,7 +197,7 @@ public class SalesOrderService {
         return false;
     }
 
-    public PageResult<SalOrder> page(PageQuery query, String status) {
+    public PageResult<SalOrder> page(DocDateQuery query, String status) {
         QueryWrapper<SalOrder> wrapper = new QueryWrapper<>();
         if (StringUtils.hasText(status)) {
             wrapper.eq("status", status);
@@ -206,6 +206,7 @@ public class SalesOrderService {
             String kw = query.getKeyword().trim();
             wrapper.and(w -> w.like("doc_no", kw).or().like("customer_name", kw));
         }
+        query.applyDateRange(wrapper, "order_date");
         Sorts.apply(wrapper, query, SORTABLE);
         wrapper.orderByDesc("order_date").orderByDesc("created_at");
         return PageResult.of(orderMapper.selectPage(new Page<>(query.getPage(), query.getSize()), wrapper));
