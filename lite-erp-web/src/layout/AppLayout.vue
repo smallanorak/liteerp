@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <el-container class="layout">
     <el-aside :width="collapsed ? '64px' : '220px'" class="aside">
       <div class="brand" :class="{ mini: collapsed }">
@@ -340,7 +340,7 @@ function onManualCommand(cmd) {
 .menu-section {
   padding: 0 16px;
   margin: 12px 0 4px;
-  font-size: 11px;
+  font-size: 11.5px;
   letter-spacing: 0.06em;
   color: var(--lite-nav-section);
   user-select: none;
@@ -412,11 +412,22 @@ function onManualCommand(cmd) {
   color: var(--lite-text-secondary);
   font-size: 13px;
   gap: 4px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+}
+
+.pref-btn:hover,
+.manual-btn:hover {
+  background: var(--lite-surface-2);
 }
 
 .manual-btn {
   color: var(--lite-primary);
   font-size: 13px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
 }
 
 .manual-dropdown {

@@ -1,4 +1,4 @@
-* {
+﻿* {
   box-sizing: border-box;
 }
 
@@ -291,4 +291,10 @@ html [role='button']:focus-visible {
   .stat-card {
     transition: none !important;
   }
+}
+
+/* 行内链接按钮的可点区域补到 28px（WCAG 2.2 目标尺寸下限 24px，行高 41px 装得下） */
+html .el-table .el-button.is-link {
+  min-height: 28px;
+  padding: 0 6px;
 }
