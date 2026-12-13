@@ -20,7 +20,7 @@ ROUTES = [
     ("#/fin/arap", "应收应付"), ("#/fin/settlements", "收付款单"), ("#/fin/invoices", "发票台账"),
     ("#/fin/reports", "经营报表"), ("#/system/users", "用户管理"), ("#/system/roles", "角色权限"),
     ("#/system/audit", "审计日志"), ("#/system/settings", "系统设置"), ("#/system/tenants", "租户管理"),
-    ("#/cs", "智能客服"),
+    ("#/system/cs", "智能客服"),
 ]
 
 

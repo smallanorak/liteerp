@@ -70,3 +70,5 @@ erp-run.err
 
 # 本地接口自测脚本与其临时载荷（含登录口令、临时单号），不进版本库
 /.selftest/
+# ui-smoke 每次跑都会覆写的现场截图，只是回归留证，不进版本库
+/scripts/ui-smoke/*.png

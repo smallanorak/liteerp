@@ -34,12 +34,11 @@ $proc = Start-Process -FilePath $edge -PassThru -WindowStyle Hidden -ArgumentLis
 Start-Sleep -Seconds 5
 
 try {
-    $pages = @(Invoke-RestMethod 'http://127.0.0.1:9333/json/list' | Where-Object { $_.type -eq 'page' })
-    $target = $pages | Where-Object { $_.url -like '*5173*' } | Select-Object -First 1
-    if (-not $target) { $target = $pages[0] }
+    # 显式开新标签页：/json/list 里混着扩展后台页，取"第一个"会连到插件上
+    $target = @(Invoke-RestMethod -Method Put "http://127.0.0.1:9333/json/new?$([uri]::EscapeDataString("$BaseUrl/#/login"))")[0]
     Write-Host "  target: $($target.url)"
     $ws = [System.Net.WebSockets.ClientWebSocket]::new()
-    $ws.ConnectAsync([Uri]$target.webSocketDebuggerUrl, [Threading.CancellationToken]::None).GetAwaiter().GetResult()
+    $ws.ConnectAsync([Uri]@($target.webSocketDebuggerUrl)[0], [Threading.CancellationToken]::None).GetAwaiter().GetResult()
 
     $script:seq = 0
     function Send-Cdp([string]$method, $params = @{}) {

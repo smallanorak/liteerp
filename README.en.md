@@ -65,14 +65,16 @@ A persistent "assistant" entry sits in the bottom-right corner and answers in-pr
 
 It is not a raw LLM behind an input box:
 
+- **Block first, then ask the platform**: an incoming message passes sensitive-word checks first (a hit returns a fixed reply and never reaches the platform), then local canned answers, and only then the FAQ platform; the answer is re-checked before display
 - **Knowledge base first**: the FAQ knowledge base is searched first; a hit is returned directly with its source. Only on a miss does the model generate an answer, grounded in retrieved context
 - **Streaming answers**: SSE token-by-token output, first characters within a second
 - **Business-side guardrails** (`FaqGuard`): sensitive terms are blocked; off-topic questions (weather, stocks, chit-chat) are politely declined and steered back to the product; non-Chinese questions are answered in Chinese. Checks run before any upstream call, so blocked questions consume no model quota
 - **Answer fallback**: model output passes the same guardrails; an off-target answer is replaced with a fixed reply instead of polluting the dialog
 - **Feedback loop**: every answer has helpful / not-helpful buttons, flowing back to the FAQ platform to grow the knowledge base
 - **Traceable**: one question shares a single traceId across ERP and the FAQ platform, so logs line up on both sides
+- **Protocol-faithful**: `X-App-Id / X-Timestamp / X-Nonce / X-Signature` with HMAC-SHA256 over six segments; ask and feedback send `Idempotency-Key` (reused across retries so the platform computes once), streaming omits it as the platform requires
 
-Integration is optional: with `liteerp.faq.enabled=false` the entry is hidden, the backend proxy is not started, and single-node deployments need no extra dependency. Guardrail word lists can be overridden through `LITEERP_FAQ_GUARD_*` environment variables without rebuilding.
+Integration is optional: with `liteerp.faq.enabled=false` the entry is hidden, the backend proxy is not started, and single-node deployments need no extra dependency. Credentials are provisioned server-side (`sys_faq_config` or `LITEERP_FAQ_*` env vars); there is no in-app integration settings page, and admins only maintain canned answers and sensitive words under Settings → Customer service. Guardrail word lists can be overridden through `LITEERP_FAQ_GUARD_*` environment variables without rebuilding. See [docs/FAQ-INTEGRATION.md](docs/FAQ-INTEGRATION.md).
 
 ---
 
@@ -99,6 +101,8 @@ BASE_URL=http://localhost:8080 python3 scripts/seed_demo.py
 ```
 
 The sample includes one batch expiring in 30 days and two materials with a floor price, so expiry alerts and price guards have something to show.
+
+For the fuller dataset behind the screenshots on this page, run `python3 scripts/seed_showcase.py`. It provisions a separate account book ("Qingdao Jinggong Machinery") with 12 materials, 6 customers, 5 suppliers, and monthly purchase receipts, shipments and invoices from 2026-07 through 2026-12 — enough for inventory aging, batch expiry, expiry warnings and credit usage to all have real numbers. Re-running is safe: existing documents per month are skipped. Login `demo / Demo@2026`, tenant code `qdshow2`.
 
 On a phone, open the same URL: screens narrower than 768 px land on `/#/m` automatically (stock, scanning, tasks, receipt/shipment confirmation). **Me → desktop version** overrides it for the session, and a banner at the top of the back office switches back.
 
@@ -204,6 +208,32 @@ Three reports for periodic review:
 | --- | --- |
 | ![Batches](docs/screenshots/05-batches.png) | ![Stocks](docs/screenshots/06-stocks.png) |
 
+| Aging analysis (FIFO buckets, total equals stock value) | Monthly trend (sales / margin) |
+| --- | --- |
+| ![Aging](docs/screenshots/14-aging.png) | ![Trend](docs/screenshots/15-trend.png) |
+
+| Purchase receipts | Multi-UoM materials (primary + secondary) |
+| --- | --- |
+| ![Purchase receipts](docs/screenshots/07-purchase-receipts.png) | ![Multi-UoM](docs/screenshots/10-materials-unit.png) |
+
+| First-run wizard (three steps on an empty database) | Sales-order credit gate (blocked before submit) |
+| --- | --- |
+| ![Setup wizard](docs/screenshots/09-setup-wizard.png) | ![Credit gate](docs/screenshots/13-credit-floor.png) |
+
+| Reports · today (overdue receivables / expiring in 30 days) | Report export (CSV / print) |
+| --- | --- |
+| ![Reports today](docs/screenshots/16-reports-today.png) | ![Report export](docs/screenshots/11-reports-export.png) |
+
+| System settings (company profile, assistant entry) | Login (tenant code is optional) |
+| --- | --- |
+| ![System settings](docs/screenshots/12-backup.png) | ![Login](docs/screenshots/01-login.png) |
+
+Mobile stock lookup and barcode receiving (phone viewport; opening the admin URL below 768px switches automatically):
+
+<img src="docs/screenshots/08-mobile.png" width="330" alt="Mobile">
+
+Screenshots come from a real local dev database seeded by `scripts/seed_showcase.py`: desktop at 1600×1000, mobile at 390×844, refreshed together with UI changes.
+
 ---
 
 ## Capability matrix
@@ -221,7 +251,7 @@ Three reports for periodic review:
 | Invoices | Input/output invoice ledger, **invoice-document matching (partial, unmatch, balance checks), smart suggestions, discrepancy list** |
 | Reports | Management dashboard, margin ranking by customer/material, inventory turnover days, purchase price trend, **Excel export for all four reports (with the calculation basis written inside the file)**, customer/supplier statements |
 | Printing | A4 templates for receipts, shipments and statements, with amount-in-words and signature blocks |
-| System | Multi-tenant provisioning/suspension/renewal, JWT login (**optional tenant code for multi-tenant logins**), 30 permission codes with menu/route/button levels, user management, audit log, system settings, **daily digest push** (WeCom / DingTalk / Feishu, previous-day numbers at 09:00, with preview and manual send), **plugin SPI**, **one-click backup**, **traceId + admin metrics** |
+| System | Multi-tenant provisioning/suspension/renewal (deletion is an ops-only API, no UI entry), JWT login (**optional tenant code for multi-tenant logins**), 30 permission codes with menu/route/button levels, user management, audit log, system settings, **daily digest push** (WeCom / DingTalk / Feishu, previous-day numbers at 09:00, with preview and manual send), **plugin SPI**, **one-click backup**, **traceId + admin metrics** |
 | AI assistant | Floating entry with **SSE streaming answers**, **knowledge-base-first retrieval**, **sensitive-term and off-topic blocking**, answer fallback, helpful/not-helpful feedback, shared traceId with the FAQ platform; entry hides itself with no extra dependency when unconfigured |
 | Mobile | `/m`: five bottom entries (home / stock / scan / tasks / me), stock and near-expiry lookup by scan or code, and confirming draft receipts and shipments on site; opening any back-office URL on a narrow screen lands here, with a "desktop version" switch under Me |
 | UI | Three row densities, light / dark / follow-system themes (charts repaint), per-page column visibility, **row actions collapsed into an overflow menu**, **narrow-screen fallback to mobile**; all colors come from `src/styles/theme.css` tokens |
@@ -252,7 +282,7 @@ Every metric has a stated calculation method, so report figures can be reconcile
 ## Verification
 
 ```bash
-mvn test                                        # 40 JUnit cases
+mvn test                                        # 92 JUnit cases
 python3 scripts/smoke_test.py                   # 23-step end-to-end over HTTP
 python3 scripts/verify_multi_unit.py            # 2 t in → 2000 kg, 0.5 t out → 1500 kg
 node scripts/verify_id_precision.mjs            # snowflake IDs survive JSON.parse
