@@ -169,10 +169,12 @@
             </el-dropdown-menu>
           </template>
         </el-dropdown>
+        <span class="header-divider"></span>
         <el-dropdown @command="onCommand">
           <span class="user">
-            {{ userStore.user?.realName || userStore.user?.username }}
-            <el-icon><ArrowDown /></el-icon>
+            <span class="avatar">{{ (userStore.user?.realName || userStore.user?.username || 'U').slice(0, 1) }}</span>
+            <span class="user-name">{{ userStore.user?.realName || userStore.user?.username }}</span>
+            <el-icon class="user-arrow"><ArrowDown /></el-icon>
           </span>
           <template #dropdown>
             <el-dropdown-menu>
@@ -330,10 +332,28 @@ html[data-theme='dark'] .aside {
   border-right: none;
 }
 
-.menu :deep(.el-menu-item.is-active) {
-  background: var(--lite-primary) !important;
+/* 选中项不再整块高亮：浅色底 + 左侧 2px 竖条，菜单多时视线不会被大色块抢走 */
+.menu :deep(.el-menu-item) {
   margin: 2px 8px;
   border-radius: 6px;
+  color: rgba(226, 232, 240, 0.78);
+}
+
+.menu :deep(.el-menu-item:hover),
+.menu :deep(.el-sub-menu__title:hover) {
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: #fff;
+}
+
+.menu :deep(.el-menu-item.is-active) {
+  background: rgba(59, 130, 246, 0.18) !important;
+  color: #fff;
+  font-weight: 500;
+  box-shadow: inset 2px 0 0 var(--lite-primary);
+}
+
+.menu :deep(.el-sub-menu.is-active > .el-sub-menu__title) {
+  color: #fff;
 }
 
 .menu :deep(.el-menu-item),
@@ -390,12 +410,50 @@ html[data-theme='dark'] .aside {
   font-size: 12px;
 }
 
+.header-divider {
+  width: 1px;
+  height: 18px;
+  background: var(--lite-border);
+  margin: 0 2px;
+}
+
 .user {
   cursor: pointer;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
+  padding: 4px 8px 4px 4px;
+  border-radius: 999px;
   color: var(--lite-text);
+  transition: background 0.15s;
+}
+
+.user:hover {
+  background: var(--lite-surface-2);
+}
+
+.avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--lite-primary-soft);
+  color: var(--lite-primary);
+  font-size: 12px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.user-name {
+  font-size: 13px;
+  color: var(--lite-text-secondary);
+}
+
+.user-arrow {
+  font-size: 12px;
+  color: var(--lite-text-muted);
 }
 
 .main {

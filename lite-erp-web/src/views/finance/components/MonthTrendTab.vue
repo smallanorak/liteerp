@@ -27,6 +27,7 @@
 <script setup>
 import { computed } from 'vue'
 import EChart from '../../../components/EChart.vue'
+import { useChartColors } from '../../../utils/chartColors'
 
 const props = defineProps({
   rows: { type: Array, default: () => [] }
@@ -35,6 +36,8 @@ const props = defineProps({
 function money(v) {
   return Number(v || 0).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
+
+const colors = useChartColors()
 
 const option = computed(() => {
   const rows = props.rows || []
@@ -60,18 +63,18 @@ const option = computed(() => {
       type: 'category',
       data: rows.map((r) => r.month),
       axisTick: { show: false },
-      axisLine: { lineStyle: { color: '#e5e7eb' } },
-      axisLabel: { color: '#6b7280' }
+      axisLine: { lineStyle: { color: colors.value.axisLine } },
+      axisLabel: { color: colors.value.axisText }
     },
     yAxis: [
       {
         type: 'value',
-        axisLabel: { color: '#6b7280' },
-        splitLine: { lineStyle: { color: '#f1f3f6' } }
+        axisLabel: { color: colors.value.axisText },
+        splitLine: { lineStyle: { color: colors.value.splitLine } }
       },
       {
         type: 'value',
-        axisLabel: { formatter: '{value}%', color: '#e6a23c' },
+        axisLabel: { formatter: '{value}%', color: colors.value.warning },
         splitLine: { show: false }
       }
     ],
@@ -80,14 +83,14 @@ const option = computed(() => {
         name: '销售额',
         type: 'bar',
         barMaxWidth: 26,
-        itemStyle: { color: '#409eff', borderRadius: [3, 3, 0, 0] },
+        itemStyle: { color: colors.value.primary, borderRadius: [3, 3, 0, 0] },
         data: rows.map((r) => Number(r.salesAmount) || 0)
       },
       {
         name: '毛利',
         type: 'bar',
         barMaxWidth: 26,
-        itemStyle: { color: '#67c23a', borderRadius: [3, 3, 0, 0] },
+        itemStyle: { color: colors.value.success, borderRadius: [3, 3, 0, 0] },
         data: rows.map((r) => Number(r.grossProfit) || 0)
       },
       {
@@ -96,7 +99,7 @@ const option = computed(() => {
         yAxisIndex: 1,
         smooth: true,
         symbolSize: 6,
-        itemStyle: { color: '#e6a23c' },
+        itemStyle: { color: colors.value.warning },
         lineStyle: { width: 2 },
         data: rows.map((r) => Number(r.grossRate) || 0)
       }
@@ -107,7 +110,7 @@ const option = computed(() => {
 
 <style scoped>
 .warn-text {
-  color: #e6a23c;
+  color: var(--lite-warning);
   font-weight: 600;
 }
 .chart-head {

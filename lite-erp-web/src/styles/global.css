@@ -160,3 +160,52 @@ body,
     padding-right: 20px;
   }
 }
+/* ---------- 细节统一：空态、滚动条、键盘焦点 ---------- */
+
+/* 空表格给一点呼吸空间，别让「暂无数据」贴在表头上 */
+html .el-table__empty-block {
+  min-height: 160px;
+}
+
+html .el-table__empty-text {
+  color: var(--lite-text-muted);
+  font-size: 13px;
+}
+
+/* 滚动条细一档：深色下默认滚动条是一条亮灰，很跳 */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: var(--lite-border-strong) transparent;
+}
+
+html ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+html ::-webkit-scrollbar-thumb {
+  background: var(--lite-border-strong);
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+
+html ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* 键盘走查时看得见落点；鼠标点击不出现这圈 */
+html button:focus-visible,
+html a:focus-visible,
+html [role='button']:focus-visible {
+  outline: 2px solid var(--lite-primary);
+  outline-offset: 2px;
+}
+
+/* 动效降级：系统设了「减少动态效果」就不要再位移 */
+@media (prefers-reduced-motion: reduce) {
+  .kpi,
+  .stat-card {
+    transition: none !important;
+  }
+}

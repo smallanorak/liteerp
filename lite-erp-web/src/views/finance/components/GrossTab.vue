@@ -36,6 +36,7 @@
 <script setup>
 import { computed } from 'vue'
 import EChart from '../../../components/EChart.vue'
+import { useChartColors } from '../../../utils/chartColors'
 
 const props = defineProps({
   rows: { type: Array, default: () => [] },
@@ -50,6 +51,8 @@ const topRows = computed(() =>
     .slice(0, 10)
     .reverse()
 )
+
+const colors = useChartColors()
 
 const chartOption = computed(() => ({
   grid: { left: 8, right: 84, top: 8, bottom: 8, containLabel: true },
@@ -68,15 +71,15 @@ const chartOption = computed(() => ({
   },
   xAxis: {
     type: 'value',
-    axisLabel: { color: '#6b7280' },
-    splitLine: { lineStyle: { color: '#f1f3f6' } }
+    axisLabel: { color: colors.value.labelText },
+    splitLine: { lineStyle: { color: colors.value.splitLine } }
   },
   yAxis: {
     type: 'category',
     data: topRows.value.map((r) => r.name),
     axisTick: { show: false },
-    axisLine: { lineStyle: { color: '#e5e7eb' } },
-    axisLabel: { color: '#4b5563', width: 120, overflow: 'truncate' }
+    axisLine: { lineStyle: { color: colors.value.axisLine } },
+    axisLabel: { color: colors.value.axisText, width: 120, overflow: 'truncate' }
   },
   series: [{
     name: '毛利',
@@ -85,12 +88,12 @@ const chartOption = computed(() => ({
     itemStyle: {
       borderRadius: [0, 3, 3, 0],
       // 负毛利单独标红，避免"排行第一"其实是亏损
-      color: (p) => (Number(p.value) < 0 ? '#f56c6c' : '#409eff')
+      color: (p) => (Number(p.value) < 0 ? colors.value.danger : colors.value.primary)
     },
     label: {
       show: true,
       position: 'right',
-      color: '#6b7280',
+      color: colors.value.labelText,
       formatter: (p) => money(p.value)
     },
     data: topRows.value.map((r) => Number(r.grossProfit) || 0)
@@ -109,7 +112,7 @@ function money(v) {
 
 <style scoped>
 .warn-text {
-  color: #e6a23c;
+  color: var(--lite-warning);
   font-weight: 600;
 }
 </style>

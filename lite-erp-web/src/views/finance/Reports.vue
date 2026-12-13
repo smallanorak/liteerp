@@ -17,7 +17,7 @@
     <el-row :gutter="12">
       <el-col :span="6" v-for="card in cards" :key="card.label">
         <div class="kpi" :class="card.tone">
-          <div class="kpi-label">{{ card.label }}</div>
+          <div class="kpi-label"><i class="kpi-dot"></i>{{ card.label }}</div>
           <div class="kpi-value">{{ card.value }}</div>
           <div class="kpi-sub">{{ card.sub }}</div>
         </div>
@@ -285,20 +285,46 @@ onMounted(loadAll)
 </script>
 
 <style scoped>
+/* 卡片本身保持中性，语义只落在标签前的一个小圆点上；四张卡并排时不再像四根彩条 */
 .kpi {
   background: var(--lite-surface);
   border-radius: 10px;
   padding: 16px 18px;
   border: 1px solid var(--lite-border);
-  border-left: 4px solid var(--lite-primary);
   box-shadow: var(--lite-shadow-sm);
+  transition: box-shadow 0.15s, transform 0.15s;
 }
-.kpi.green { border-left-color: var(--lite-success); }
-.kpi.red { border-left-color: var(--lite-danger); }
-.kpi.orange { border-left-color: var(--lite-warning); }
-.kpi.purple { border-left-color: #8e6cf0; }
-.kpi-label { color: var(--lite-text-secondary); font-size: 13px; }
-.kpi-value { font-size: 24px; font-weight: 600; margin: 6px 0 4px; color: var(--lite-text); }
+.kpi:hover {
+  box-shadow: var(--lite-shadow);
+  transform: translateY(-1px);
+}
+.kpi-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: 1px;
+  background: var(--lite-primary);
+}
+.kpi.green .kpi-dot { background: var(--lite-success); }
+.kpi.red .kpi-dot { background: var(--lite-danger); }
+.kpi.orange .kpi-dot { background: var(--lite-warning); }
+.kpi.purple .kpi-dot { background: #8e6cf0; }
+.kpi-label {
+  color: var(--lite-text-secondary);
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+}
+.kpi-value {
+  font-size: 26px;
+  font-weight: 600;
+  margin: 8px 0 4px;
+  color: var(--lite-text);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
 .kpi-sub { color: var(--lite-text-muted); font-size: 12px; }
 .scope-bar { margin-bottom: 12px; }
 </style>

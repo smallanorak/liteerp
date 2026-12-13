@@ -17,6 +17,8 @@ export const THEMES = [
 
 export const density = ref('standard')
 export const theme = ref('system')
+/** 当前实际是不是深色（选了「跟随系统」时由系统决定），图表等需要在运行时取色的地方读这个 */
+export const isDarkNow = ref(false)
 
 const media = typeof window !== 'undefined' ? window.matchMedia('(prefers-color-scheme: dark)') : null
 
@@ -37,6 +39,7 @@ export function applyTheme(value) {
   root.dataset.theme = dark ? 'dark' : 'light'
   // Element Plus 的暗色样式挂在 .dark 上，两个都要给
   root.classList.toggle('dark', dark)
+  isDarkNow.value = dark
 }
 
 export function setDensity(value) {

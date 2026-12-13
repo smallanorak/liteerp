@@ -1,6 +1,11 @@
 <template>
   <div class="page">
     <div class="card">
+      <div class="page-toolbar approvals-toolbar">
+        <ColumnSetting :prefs="activePrefs" />
+        <div class="spacer"></div>
+      </div>
+
       <el-tabs v-model="tab" @tab-change="onTabChange">
         <el-tab-pane name="pending">
           <template #label>
@@ -13,14 +18,14 @@
       </el-tabs>
 
       <el-table v-if="tab === 'pending'" :data="rows" v-loading="loading" stripe border>
-        <el-table-column prop="bizNo" label="单号" width="170" />
-        <el-table-column prop="bizTypeLabel" label="类型" width="110" />
-        <el-table-column prop="applicantName" label="申请人" width="110" />
-        <el-table-column label="金额" width="120" align="right">
+        <el-table-column v-if="pendingPrefs.showCol('单号')" prop="bizNo" label="单号" width="170" />
+        <el-table-column v-if="pendingPrefs.showCol('类型')" prop="bizTypeLabel" label="类型" width="110" />
+        <el-table-column v-if="pendingPrefs.showCol('申请人')" prop="applicantName" label="申请人" width="110" />
+        <el-table-column v-if="pendingPrefs.showCol('金额')" label="金额" width="120" align="right">
           <template #default="{ row }">{{ money(row.amount) }}</template>
         </el-table-column>
-        <el-table-column prop="nodeName" label="当前节点" width="140" />
-        <el-table-column label="提交时间" width="200">
+        <el-table-column v-if="pendingPrefs.showCol('当前节点')" prop="nodeName" label="当前节点" width="140" />
+        <el-table-column v-if="pendingPrefs.showCol('提交时间')" label="提交时间" width="200">
           <template #default="{ row }">
             <span>{{ formatTime(row.createdAt) }}</span>
             <el-tooltip v-if="row.overdueHours"
@@ -41,19 +46,19 @@
       </el-table>
 
       <el-table v-else-if="tab === 'handled'" :data="rows" v-loading="loading" stripe border>
-        <el-table-column prop="bizNo" label="单号" width="170" />
-        <el-table-column prop="bizTypeLabel" label="类型" width="110" />
-        <el-table-column prop="applicantName" label="申请人" width="110" />
-        <el-table-column prop="nodeName" label="处理节点" width="140" />
-        <el-table-column label="结果" width="110">
+        <el-table-column v-if="handledPrefs.showCol('单号')" prop="bizNo" label="单号" width="170" />
+        <el-table-column v-if="handledPrefs.showCol('类型')" prop="bizTypeLabel" label="类型" width="110" />
+        <el-table-column v-if="handledPrefs.showCol('申请人')" prop="applicantName" label="申请人" width="110" />
+        <el-table-column v-if="handledPrefs.showCol('处理节点')" prop="nodeName" label="处理节点" width="140" />
+        <el-table-column v-if="handledPrefs.showCol('结果')" label="结果" width="110">
           <template #default="{ row }">
             <el-tag :type="row.status === 'APPROVED' ? 'success' : row.status === 'REJECTED' ? 'danger' : 'info'" size="small">
               {{ taskStatusText(row.status) }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="comment" label="意见" min-width="180" show-overflow-tooltip />
-        <el-table-column prop="handledAt" label="处理时间" width="170" />
+        <el-table-column v-if="handledPrefs.showCol('意见')" prop="comment" label="意见" min-width="180" show-overflow-tooltip />
+        <el-table-column v-if="handledPrefs.showCol('处理时间')" prop="handledAt" label="处理时间" width="170" />
         <el-table-column label="操作" width="90" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" @click="openDetail(row)">详情</el-button>
@@ -62,19 +67,19 @@
       </el-table>
 
       <el-table v-else :data="mineRows" v-loading="loading" stripe border>
-        <el-table-column prop="bizNo" label="单号" width="170" />
-        <el-table-column prop="defName" label="流程" width="150" />
-        <el-table-column prop="title" label="摘要" min-width="180" show-overflow-tooltip />
-        <el-table-column label="金额" width="120" align="right">
+        <el-table-column v-if="minePrefs.showCol('单号')" prop="bizNo" label="单号" width="170" />
+        <el-table-column v-if="minePrefs.showCol('流程')" prop="defName" label="流程" width="150" />
+        <el-table-column v-if="minePrefs.showCol('摘要')" prop="title" label="摘要" min-width="180" show-overflow-tooltip />
+        <el-table-column v-if="minePrefs.showCol('金额')" label="金额" width="120" align="right">
           <template #default="{ row }">{{ money(row.amount) }}</template>
         </el-table-column>
-        <el-table-column label="状态" width="110">
+        <el-table-column v-if="minePrefs.showCol('状态')" label="状态" width="110">
           <template #default="{ row }">
             <el-tag :type="instanceType(row.status)" size="small">{{ instanceStatusText(row.status) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="currentNodeName" label="当前节点" width="140" />
-        <el-table-column prop="createdAt" label="提交时间" width="170">
+        <el-table-column v-if="minePrefs.showCol('当前节点')" prop="currentNodeName" label="当前节点" width="140" />
+        <el-table-column v-if="minePrefs.showCol('提交时间')" prop="createdAt" label="提交时间" width="170">
           <template #default="{ row }">{{ formatTime(row.createdAt) }}</template>
         </el-table-column>
         <el-table-column label="操作" width="150" fixed="right">
@@ -157,6 +162,8 @@ import { useRouter } from 'vue-router'
 import { workflowApi } from '../../api'
 import { useUserStore } from '../../stores/user'
 import { formatTime } from '../../utils/format'
+import ColumnSetting from '../../components/ColumnSetting.vue'
+import { useColumnPrefs } from '../../composables/useColumnPrefs'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -175,6 +182,12 @@ const loading = ref(false)
 const acting = ref(false)
 const pendingCount = ref(0)
 const query = reactive({ page: 1, size: 20 })
+
+/* 三个页签列不同，各存一套；工具栏那块跟着当前页签走 */
+const pendingPrefs = useColumnPrefs('wf-approvals-pending', ['单号', '类型', '申请人', '金额', '当前节点', '提交时间'])
+const handledPrefs = useColumnPrefs('wf-approvals-handled', ['单号', '类型', '申请人', '处理节点', '结果', '意见', '处理时间'])
+const minePrefs = useColumnPrefs('wf-approvals-mine', ['单号', '流程', '摘要', '金额', '状态', '当前节点', '提交时间'])
+const activePrefs = computed(() => (tab.value === 'handled' ? handledPrefs : tab.value === 'mine' ? minePrefs : pendingPrefs))
 
 const drawer = ref(false)
 const detail = ref(null)
