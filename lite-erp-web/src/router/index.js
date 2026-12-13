@@ -61,8 +61,10 @@ const routes = [
       { path: 'system/audit', name: 'audit', component: () => import('../views/system/Audit.vue'), meta: { title: '审计日志', perm: 'sys:audit' } },
       { path: 'system/settings', name: 'settings', component: () => import('../views/system/Settings.vue'), meta: { title: '系统设置', perm: 'menu:system' } },
       { path: 'system/tenants', name: 'tenants', component: () => import('../views/system/Tenants.vue'), meta: { title: '租户管理', perm: 'sys:tenant' } },
-      // 智能客服：接入配置、常用对话、敏感词、通道围栏都在这一页
-      { path: 'cs', name: 'cs', component: () => import('../views/cs/Index.vue'), meta: { title: '智能客服', perm: 'menu:cs' } }
+      // 智能客服归到系统设置下：只保留常用对话与敏感词两件事，不再单拎顶级菜单
+      { path: 'system/cs', name: 'cs', component: () => import('../views/cs/Index.vue'), meta: { title: '智能客服', perm: 'menu:cs' } },
+      // 旧书签 / 文档里的 #/cs 直接落到新地址
+      { path: 'cs', redirect: '/system/cs' }
     ]
   },
   {

@@ -59,7 +59,7 @@
         <strong>低库存预警</strong>
         <span class="muted" style="margin-left: 8px">按缺口从大到小</span>
       </div>
-      <el-table :data="warnings" size="default" stripe border style="margin-top: 10px">
+      <el-table v-if="warnings.length" :data="warnings" size="default" stripe border style="margin-top: 10px">
         <el-table-column prop="materialCode" label="物料编码" width="130" />
         <el-table-column prop="materialName" label="物料" min-width="180" />
         <el-table-column prop="warehouseName" label="仓库" width="120" />

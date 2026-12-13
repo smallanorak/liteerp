@@ -102,8 +102,8 @@
     <div class="card" style="margin-top: 16px">
       <h3 class="section-title">智能客服</h3>
       <p class="muted" style="margin-top: 0">
-        敏感词、常用对话、通道围栏与 FAQ 平台接入已经收进「智能客服」页面，入口在左侧菜单，
-        也可以直接 <a href="#/cs">打开智能客服</a>。
+        常用对话与敏感词收进了「智能客服」页，入口在系统设置菜单里，
+        也可以直接 <a href="#/system/cs">打开智能客服</a>。FAQ 平台地址与凭据由运维在服务端配置。
       </p>
     </div>
 

@@ -202,7 +202,7 @@
   <main>
     <section id="intro">
       <h2>1. 系统简介与登录</h2>
-      <p>LiteERP 覆盖「采购 → 库存 → 销售 → 往来账」的核心业务链路，支持多租户、多仓库、批次与效期追踪、单据打印与经营报表。本手册按菜单顺序讲解每个模块的用途与操作要点。</p>
+      <p>LiteERP 管采购、库存、销售和往来账，支持多租户、多仓库、批次与效期、单据打印和经营报表。下面按菜单顺序说明每个模块做什么、怎么操作。</p>
 
       <h3>1.1 在线演示</h3>
       <div class="card">
@@ -602,6 +602,7 @@
       <div class="card">
         <h3>租户管理</h3>
         <p>多租户模式下在线开通、启停、续期租户，数据按租户严格隔离（SQL 层自动注入 <code>tenant_id</code>）。</p>
+        <p>删除账套不在界面上提供，属于运维接口：<code>DELETE /api/system/tenants/{id}?confirmCode=租户编码</code>，只能在默认账套下调用，默认账套自身不可删除，调用前可用 <code>GET /api/system/tenants/{id}/impact</code> 看一眼该账套的用户、物料、单据与发票条数。</p>
       </div>
       <div class="card">
         <h3>系统参数</h3>
@@ -651,16 +652,14 @@
 
       <div class="card">
         <h3>15.3 管理员：智能客服页</h3>
-        <p>左侧菜单<b>智能客服</b>（仅管理员可见）集中了五件事：</p>
+        <p>入口在<b>系统设置 → 智能客服</b>（仅管理员可见，权限码 <code>menu:cs</code>），只管两件事：</p>
         <table>
           <tr><th>页签</th><th>作用</th></tr>
-          <tr><td>接入配置</td><td>填 FAQ Platform 地址与 appId / appSecret，测试连接，设缓存、限流、降级话术与本地话术</td></tr>
-          <tr><td>常用对话</td><td>维护「命中关键词就地作答」的话术，不发远程、不消耗平台额度；话术可按通道生效</td></tr>
+          <tr><td>常用对话</td><td>维护「命中关键词就地作答」的话术，不发远程、不消耗平台额度；可按标题或关键词筛选</td></tr>
           <tr><td>敏感词</td><td>增补拦截词、脱敏词、观察词与豁免词，可检测一段文本的命中结果</td></tr>
-          <tr><td>通道围栏</td><td>按接入通道（站内 / 移动端 / 对外接口）设启停、登录要求、角色白名单、服务时段、频次与会话轮次</td></tr>
-          <tr><td>对外接入</td><td>签发第三方系统调用的密钥，查看使用情况、轮换与停用</td></tr>
         </table>
-        <p>围栏关掉某个通道后，该通道的提问会被直接拒答并给出统一话术，不发远程、不消耗平台额度；站内通道关闭时悬浮窗入口也不再显示。</p>
+        <p><b>接入 FAQ 平台不是页面上的事</b>：平台地址、appId、appSecret 由运维在服务端配置（库里的 <code>sys_faq_config</code>，或环境变量 <code>LITEERP_FAQ_BASE_URL</code> / <code>LITEERP_FAQ_APP_ID</code> / <code>LITEERP_FAQ_APP_SECRET</code>），后台不提供对接配置页。接入步骤见 <code>docs/FAQ-INTEGRATION.md</code>。</p>
+        <p>用户提问的固定顺序是：<b>先过敏感词</b>（命中即拦，不往下走、不碰平台接口）→ 命中本地话术就地作答 → 没有命中才调 FAQ 平台 → 答案回来再做一次输出复检才展示。</p>
       </div>
 
       <div class="card">
@@ -677,21 +676,20 @@
       </div>
 
       <div class="card">
-        <h3>15.5 对外接入：给第三方系统用</h3>
-        <p>先到「通道围栏」把<b>对外接口</b>通道打开，再到「对外接入」页签签发凭据。第三方用请求头 <code>X-CS-Key</code> 调用：</p>
-        <p><code>POST /api/cs/openapi/ask</code>，请求体与站内一致：<code>{"question":"...","topK":5,"sessionId":"..."}</code></p>
+        <h3>15.5 对外接入与通道围栏（运维项）</h3>
+        <p>后台不再保留这两个页签，能力仍在，走接口配置（需 <code>cs:setting</code>）：</p>
         <ul>
-          <li>密钥只在<b>新建或轮换时显示一次</b>，库里只存哈希，丢了只能轮换。</li>
-          <li>可以停用、轮换、删除；轮换后旧密钥立即失效，调用方要同步换新。</li>
-          <li>凭据只代表「这个集成被允许进来」，进来之后仍走同一套围栏、敏感词、话术与额度。</li>
-          <li>对外通道强制要求带密钥，不依赖登录态；没带、带错、停用或过期一律 401。</li>
+          <li>通道围栏 <code>GET /api/cs/admin/fences</code>、<code>PUT /api/cs/admin/fences/{channel}</code>：启停、登录要求、角色白名单、服务时段、频次与会话轮次。</li>
+          <li>对外凭据 <code>/api/cs/admin/openapi-keys</code>：新建 / 轮换 / 吊销；明文只在新建或轮换时出现一次，库里只存哈希。</li>
+          <li>第三方用请求头 <code>X-CS-Key</code> 调 <code>POST /api/cs/openapi/ask</code>，请求体与站内一致：<code>{"question":"...","topK":5,"sessionId":"..."}</code>。</li>
+          <li>凭据只代表「这个集成被允许进来」，进来之后仍走同一套围栏、敏感词、话术与额度；对外通道默认关闭，且强制带密钥，不依赖登录态。</li>
         </ul>
       </div>
 
       <div class="card">
         <h3>15.6 额度</h3>
         <p>站内与移动端按「每人每分钟 + 每人每日」双重限制，对外接入按调用方单独计。每日上限不应小于每分钟上限，否则个人额度会先撞日额度。</p>
-        <p>「对外接入」页签会显示当前额度存储：<b>内存</b>表示单实例，<b>数据库</b>表示多实例共享，后者在多台应用服务器下计数才准确。</p>
+        <p>默认内存计数（单实例）；多台应用服务器要共享计数时设 <code>liteerp.cs.quota.store=jdbc</code>，走 <code>sys_cs_quota_day</code>。</p>
       </div>
     </section>
 

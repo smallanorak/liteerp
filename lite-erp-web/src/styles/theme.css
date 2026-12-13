@@ -24,7 +24,7 @@ html:root {
   --lite-danger-soft: #fef2f2;
 
   /* ---------- 中性色 ---------- */
-  --lite-bg: #f6f8fb;
+  --lite-bg: #f2f5fa;
   --lite-surface: #ffffff;
   --lite-surface-2: #f8fafc;
   --lite-border: #e2e8f0;
@@ -49,15 +49,17 @@ html:root {
   --lite-table-row-hover: #f8fafc;
   --lite-table-stripe: #fbfcfe;
 
-  /* 左侧导航：浅色下走白底，整屏不再压着一块深色 */
-  --lite-nav-bg: #ffffff;
-  --lite-nav-border: var(--lite-border);
-  --lite-nav-text: #475569;
+  /* 左侧导航：浅色下走一层冷灰底（rail），内容区再亮一档、卡片纯白，
+     三层明度拉开才分得清「导航 / 画布 / 卡片」；纯白导航贴浅灰内容会糊成一片。
+     轨道色比画布深一档即可，过深会压住白药丸选中态，也容易显脏 */
+  --lite-nav-bg: #d2dcec;
+  --lite-nav-border: #bcc9de;
+  --lite-nav-text: #3d4d66;
   --lite-nav-text-strong: #0f172a;
-  --lite-nav-hover: #f1f5f9;
-  --lite-nav-active-bg: #eff6ff;
+  --lite-nav-hover: #c4d1e4;
+  --lite-nav-active-bg: #ffffff;
   --lite-nav-active-text: #1d4ed8;
-  --lite-nav-section: #64748b;
+  --lite-nav-section: #566578;
   --lite-nav-brand-text: #0f172a;
 
   /* 行密度：紧凑 / 标准 / 宽松，由 AppLayout 的密度开关切换 */
@@ -206,12 +208,12 @@ html[data-theme='dark'] {
   --lite-table-row-hover: #1a2438;
   --lite-table-stripe: #141d2f;
 
-  --lite-nav-bg: #0d1526;
-  --lite-nav-border: var(--lite-border);
+  --lite-nav-bg: #131d31;
+  --lite-nav-border: #26334a;
   --lite-nav-text: rgba(226, 232, 240, 0.78);
   --lite-nav-text-strong: #ffffff;
-  --lite-nav-hover: rgba(255, 255, 255, 0.06);
-  --lite-nav-active-bg: rgba(59, 130, 246, 0.18);
+  --lite-nav-hover: rgba(255, 255, 255, 0.07);
+  --lite-nav-active-bg: rgba(59, 130, 246, 0.22);
   --lite-nav-active-text: #ffffff;
   --lite-nav-section: rgba(148, 163, 184, 0.75);
   --lite-nav-brand-text: #ffffff;

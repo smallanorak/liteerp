@@ -27,11 +27,6 @@
           </template>
         </el-menu-item>
 
-        <el-menu-item index="/cs" v-if="userStore.can('menu:cs')">
-          <el-icon><ChatDotRound /></el-icon>
-          <template #title>智能客服</template>
-        </el-menu-item>
-
         <el-menu-item index="/system/org" v-if="userStore.can('menu:staff')">
           <el-icon><OfficeBuilding /></el-icon>
           <template #title>组织架构</template>
@@ -105,6 +100,7 @@
           <el-menu-item index="/wf/definitions" v-if="userStore.can('wf:config')">审批流程</el-menu-item>
           <el-menu-item index="/system/audit" v-if="userStore.can('sys:audit')">审计日志</el-menu-item>
           <el-menu-item index="/system/settings" v-if="userStore.can('sys:setting')">系统设置</el-menu-item>
+          <el-menu-item index="/system/cs" v-if="userStore.can('menu:cs')">智能客服</el-menu-item>
           <el-menu-item index="/system/tenants" v-if="userStore.can('sys:tenant')">租户管理</el-menu-item>
         </el-sub-menu>
       </el-menu>
@@ -338,8 +334,11 @@ onUnmounted(() => window.removeEventListener('resize', syncNarrow))
 .aside {
   background: var(--lite-nav-bg);
   border-right: 1px solid var(--lite-nav-border);
+  /* 导航与画布本来就差一档明度，再补一条极淡的投影把边界压实 */
+  box-shadow: 4px 0 14px -10px rgba(15, 23, 42, 0.28);
   transition: width 0.2s;
   overflow-x: hidden;
+  z-index: 2;
 }
 
 .brand {
@@ -375,6 +374,13 @@ onUnmounted(() => window.removeEventListener('resize', syncNarrow))
   background: transparent;
 }
 
+/* 展开的子菜单自己带一层白底，会把轨道切成两段白块；跟着轨道走透明 */
+.menu :deep(.el-menu--inline),
+.menu :deep(.el-sub-menu .el-menu),
+.menu :deep(.el-sub-menu .el-menu-item) {
+  background: transparent;
+}
+
 /* 分组标签：菜单变长后靠它分段，字号压到 11px 不与一级菜单争层级 */
 .menu-section {
   padding: 0 16px;
@@ -402,11 +408,12 @@ onUnmounted(() => window.removeEventListener('resize', syncNarrow))
   color: var(--lite-nav-text-strong);
 }
 
+/* 选中项做成浮起的白药丸：在冷灰轨道上靠明度+投影区分，不靠大色块抢视线 */
 .menu :deep(.el-menu-item.is-active) {
   background: var(--lite-nav-active-bg) !important;
   color: var(--lite-nav-active-text);
   font-weight: 500;
-  box-shadow: inset 2px 0 0 var(--lite-primary);
+  box-shadow: inset 2px 0 0 var(--lite-primary), 0 1px 2px rgba(15, 23, 42, 0.08);
 }
 
 .menu :deep(.el-sub-menu.is-active > .el-sub-menu__title) {

@@ -198,29 +198,21 @@ export const settingApi = {
   digestTest: () => request.post('/system/digest/test')
 }
 
-// ---------- 智能助手接入 ----------
+// ---------- 智能助手：状态与常用对话 ----------
+// 接入凭据由运维在服务端配置（sys_faq_config / LITEERP_FAQ_*），前端不再调用 config 接口
 export const faqApi = {
   status: (channel) => request.get('/faq/status', { params: channel ? { channel } : {} }),
-  config: () => request.get('/system/faq/config'),
-  saveConfig: (data) => request.put('/system/faq/config', data),
-  testConfig: () => request.post('/system/faq/config/test'),
   phrases: () => request.get('/system/faq/phrases'),
   savePhrase: (data) => request.post('/system/faq/phrases', data),
   removePhrase: (id) => request.delete(`/system/faq/phrases/${id}`)
 }
 
-// ---------- 智能客服：通道围栏与敏感词 ----------
+// ---------- 智能客服：敏感词（围栏与对外凭据改走接口，后台页面不再维护） ----------
 export const csApi = {
-  fences: () => request.get('/cs/admin/fences'),
-  saveFence: (channel, data) => request.put(`/cs/admin/fences/${channel}`, data),
   words: (params) => request.get('/cs/admin/sensitive-words', { params }),
   saveWord: (data) => request.post('/cs/admin/sensitive-words', data),
   removeWord: (id) => request.delete(`/cs/admin/sensitive-words/${id}`),
-  checkText: (data) => request.post('/cs/admin/sensitive-words/check', data),
-  openapiKeys: () => request.get('/cs/admin/openapi-keys'),
-  createOpenapiKey: (data) => request.post('/cs/admin/openapi-keys', data),
-  rotateOpenapiKey: (id) => request.post(`/cs/admin/openapi-keys/${id}/rotate`),
-  removeOpenapiKey: (id) => request.delete(`/cs/admin/openapi-keys/${id}`)
+  checkText: (data) => request.post('/cs/admin/sensitive-words/check', data)
 }
 
 export const tenantApi = {
@@ -229,7 +221,11 @@ export const tenantApi = {
   status: (id, status) =>
     request.put(`/system/tenants/${id}/status`, null, { params: { status } }),
   renew: (id, expireAt) =>
-    request.put(`/system/tenants/${id}/expire`, null, { params: { expireAt } })
+    request.put(`/system/tenants/${id}/expire`, null, { params: { expireAt } }),
+  impact: (id) => request.get(`/system/tenants/${id}/impact`),
+  remove: (id, confirmCode) =>
+    request.delete(`/system/tenants/${id}`, { params: { confirmCode } })
+  // 上面两个是运维口子：界面不提供删除入口，脚本/运维台直连接口时用，且只有默认账套能调
 }
 
 // ---------- Excel 导出 ----------
