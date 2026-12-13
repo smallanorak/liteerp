@@ -2,7 +2,7 @@
   <el-container class="layout">
     <el-aside :width="collapsed ? '64px' : '220px'" class="aside">
       <div class="brand" :class="{ mini: collapsed }">
-        <div class="logo">LE</div>
+        <img class="logo" :src="logoUrl" alt="LiteERP" />
         <span v-if="!collapsed" class="brand-text">LiteERP</span>
       </div>
 
@@ -120,6 +120,42 @@
         <el-tag v-if="!userStore.isAdmin && userStore.roleNames.length" size="small" effect="plain">
           {{ userStore.roleNames.join(' / ') }}
         </el-tag>
+        <el-dropdown class="pref-dropdown" @command="onDensityCommand">
+          <el-button link class="pref-btn">
+            <el-icon><Operation /></el-icon>
+            <span>{{ densityLabel }}</span>
+          </el-button>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item
+                v-for="d in DENSITIES"
+                :key="d.value"
+                :command="d.value"
+                :class="{ 'is-current': d.value === density }"
+              >
+                {{ d.label }}
+              </el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
+        <el-dropdown class="pref-dropdown" @command="onThemeCommand">
+          <el-button link class="pref-btn">
+            <el-icon><component :is="isDark ? 'Moon' : 'Sunny'" /></el-icon>
+            <span>{{ themeLabel }}</span>
+          </el-button>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item
+                v-for="t in THEMES"
+                :key="t.value"
+                :command="t.value"
+                :class="{ 'is-current': t.value === theme }"
+              >
+                {{ t.label }}
+              </el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
         <el-dropdown class="manual-dropdown" @command="onManualCommand">
           <el-button link class="manual-btn">
             <el-icon><Document /></el-icon>
@@ -159,19 +195,40 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '../stores/user'
 import { workflowApi } from '../api'
 import FaqWidget from '../components/FaqWidget.vue'
+import {
+  DENSITIES,
+  THEMES,
+  density,
+  theme,
+  setDensity,
+  setTheme
+} from '../composables/useAppearance'
 
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
 const collapsed = ref(false)
 const baseUrl = import.meta.env.BASE_URL
+const logoUrl = baseUrl + 'logo.svg'
 const pendingCount = ref(0)
 let pendingTimer = null
+
+const densityLabel = computed(() => DENSITIES.find((d) => d.value === density.value)?.label || '标准')
+const themeLabel = computed(() => THEMES.find((t) => t.value === theme.value)?.label || '跟随系统')
+const isDark = computed(() => document.documentElement.dataset.theme === 'dark')
+
+function onDensityCommand(v) {
+  setDensity(v)
+}
+
+function onThemeCommand(v) {
+  setTheme(v)
+}
 
 // 侧边栏红点：进系统先拉一次，之后每 60 秒刷新，避免审批堆着没人看
 async function refreshPending() {
@@ -236,6 +293,11 @@ function onManualCommand(cmd) {
   overflow-x: hidden;
 }
 
+html[data-theme='dark'] .aside {
+  background: #0d1526;
+  border-right: 1px solid var(--lite-border);
+}
+
 .brand {
   height: 56px;
   display: flex;
@@ -252,15 +314,11 @@ function onManualCommand(cmd) {
 }
 
 .logo {
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   border-radius: 9px;
-  background: var(--lite-primary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-  font-size: 13px;
+  display: block;
+  flex-shrink: 0;
 }
 
 .brand-text {
@@ -286,7 +344,7 @@ function onManualCommand(cmd) {
 
 .header {
   height: 56px;
-  background: #fff;
+  background: var(--lite-surface);
   border-bottom: 1px solid var(--lite-border);
   display: flex;
   align-items: center;
@@ -297,7 +355,7 @@ function onManualCommand(cmd) {
 .collapse-btn {
   cursor: pointer;
   font-size: 18px;
-  color: #5b6474;
+  color: var(--lite-text-secondary);
 }
 
 .title {
@@ -308,8 +366,18 @@ function onManualCommand(cmd) {
   flex: 1;
 }
 
+.pref-dropdown {
+  margin-right: 4px;
+}
+
+.pref-btn {
+  color: var(--lite-text-secondary);
+  font-size: 13px;
+  gap: 4px;
+}
+
 .manual-btn {
-  color: #2563eb;
+  color: var(--lite-primary);
   font-size: 13px;
 }
 
@@ -327,7 +395,7 @@ function onManualCommand(cmd) {
   display: flex;
   align-items: center;
   gap: 4px;
-  color: #1f2937;
+  color: var(--lite-text);
 }
 
 .main {

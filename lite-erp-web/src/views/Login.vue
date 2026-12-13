@@ -1,41 +1,66 @@
 <template>
-  <div class="login-wrapper">
-    <div class="login-card">
-      <div class="brand">
-        <div class="logo">LE</div>
-        <div>
-          <h1>LiteERP</h1>
-          <p class="muted">中小企业轻量进销存 · 开源</p>
+  <div class="login-page">
+    <!-- 左：品牌区，讲清楚这是什么、能干什么，不放表单 -->
+    <section class="brand-pane">
+      <div class="brand-top">
+        <img class="logo" :src="logoUrl" alt="LiteERP" />
+        <span class="brand-name">LiteERP</span>
+      </div>
+
+      <div class="brand-copy">
+        <h1>把采购、库存、销售、往来账<br />收进一套账里</h1>
+        <p>中小企业轻量进销存，开源、可自建、单据全程可追溯。</p>
+        <ul>
+          <li><strong>进销存一体</strong>：订单 → 出入库 → 往来账，一张单据走到底</li>
+          <li><strong>审批可追溯</strong>：谁改的、什么时候改的，审计日志里都有</li>
+          <li><strong>多账套隔离</strong>：一套系统服务多家公司，数据互不可见</li>
+        </ul>
+      </div>
+
+      <div class="brand-foot">
+        <span>在线演示：admin / Erp@2026</span>
+        <span class="dot"></span>
+        <span>开源 MIT</span>
+      </div>
+    </section>
+
+    <!-- 右：表单区 -->
+    <section class="form-pane">
+      <div class="form-inner">
+        <div class="form-head">
+          <img class="logo-sm" :src="logoUrl" alt="LiteERP" />
+          <h2>登录到 LiteERP</h2>
+          <p class="muted">使用企业账号登录，忘记密码联系管理员重置</p>
+        </div>
+
+        <el-form :model="form" :rules="rules" ref="formRef" @submit.prevent="submit" label-position="top">
+          <el-form-item label="账号" prop="username">
+            <el-input v-model="form.username" size="large" placeholder="admin" autocomplete="username" />
+          </el-form-item>
+          <el-form-item label="密码" prop="password">
+            <el-input
+              v-model="form.password"
+              size="large"
+              type="password"
+              show-password
+              placeholder="请输入密码"
+              autocomplete="current-password"
+              @keyup.enter="submit"
+            />
+          </el-form-item>
+          <el-form-item label="账套编码（单账套可留空）">
+            <el-input v-model="form.tenantCode" size="large" placeholder="demo" clearable />
+          </el-form-item>
+          <el-button type="primary" size="large" class="submit-btn" :loading="loading" @click="submit">
+            登 录
+          </el-button>
+        </el-form>
+
+        <div class="tip muted">
+          同一套系统服务多家公司时，同名账号需要填写账套编码区分。
         </div>
       </div>
-
-      <el-form :model="form" :rules="rules" ref="formRef" @submit.prevent="submit" label-position="top">
-        <el-form-item label="账号" prop="username">
-          <el-input v-model="form.username" size="large" placeholder="admin" autocomplete="username" />
-        </el-form-item>
-        <el-form-item label="密码" prop="password">
-          <el-input
-            v-model="form.password"
-            size="large"
-            type="password"
-            show-password
-            placeholder="请输入密码"
-            autocomplete="current-password"
-            @keyup.enter="submit"
-          />
-        </el-form-item>
-        <el-form-item label="账套编码（单账套可留空）">
-          <el-input v-model="form.tenantCode" size="large" placeholder="demo" clearable />
-        </el-form-item>
-        <el-button type="primary" size="large" style="width: 100%" :loading="loading" @click="submit">
-          登 录
-        </el-button>
-      </el-form>
-
-      <div class="tip muted">
-        同一套系统服务多家公司时，同名账号需要填写账套编码区分。
-      </div>
-    </div>
+    </section>
 
     <!-- 首次登录强制改密：初始管理员用默认或随机口令时出现，不保存就不让进 -->
     <el-dialog
@@ -74,6 +99,7 @@ import { ElMessage } from 'element-plus'
 const router = useRouter()
 const route = useRoute()
 const userStore = useUserStore()
+const logoUrl = import.meta.env.BASE_URL + 'logo.svg'
 
 const formRef = ref()
 const loading = ref(false)
@@ -156,49 +182,183 @@ async function savePassword() {
 </script>
 
 <style scoped>
-.login-wrapper {
+.login-page {
   min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, #eef4ff 0%, #f7f9fc 45%, #e9eef7 100%);
+  display: grid;
+  grid-template-columns: minmax(420px, 46%) 1fr;
+  background: var(--lite-surface);
 }
 
-.login-card {
-  width: 380px;
-  background: #fff;
-  border-radius: 14px;
-  padding: 32px 30px 24px;
-  box-shadow: 0 18px 48px rgba(31, 111, 235, 0.12);
+/* ---------- 左：品牌区 ---------- */
+.brand-pane {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 48px 56px;
+  color: #e7edf8;
+  background:
+    radial-gradient(120% 90% at 0% 0%, rgba(59, 130, 246, 0.38) 0%, transparent 55%),
+    radial-gradient(90% 80% at 100% 100%, rgba(29, 78, 216, 0.45) 0%, transparent 60%),
+    linear-gradient(160deg, #0b1220 0%, #111c33 55%, #101a2e 100%);
+  overflow: hidden;
 }
 
-.brand {
+/* 细网格，避免大面积纯色显得空 */
+.brand-pane::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.07) 1px, transparent 1px);
+  background-size: 40px 40px;
+  mask-image: radial-gradient(120% 90% at 30% 20%, #000 0%, transparent 75%);
+  pointer-events: none;
+}
+
+.brand-top {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 14px;
-  margin-bottom: 24px;
+  gap: 10px;
 }
 
 .logo {
-  width: 46px;
-  height: 46px;
-  border-radius: 12px;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: block;
+}
+
+.brand-name {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+
+.brand-copy {
+  position: relative;
+  max-width: 440px;
+}
+
+.brand-copy h1 {
+  margin: 0 0 14px;
+  font-size: 30px;
+  line-height: 1.42;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+
+.brand-copy p {
+  margin: 0 0 26px;
+  color: #9fb0c9;
+  font-size: 14px;
+}
+
+.brand-copy ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 14px;
+}
+
+.brand-copy li {
+  position: relative;
+  padding-left: 22px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #b6c4d8;
+}
+
+.brand-copy li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
   background: var(--lite-primary);
-  color: #fff;
-  font-weight: 700;
+}
+
+.brand-copy strong {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.brand-foot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: #7c8ba3;
+}
+
+.brand-foot .dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #475569;
+}
+
+/* ---------- 右：表单区 ---------- */
+.form-pane {
   display: flex;
   align-items: center;
   justify-content: center;
-  letter-spacing: 1px;
+  padding: 40px 24px;
+  background: var(--lite-bg);
 }
 
-h1 {
+.form-inner {
+  width: 100%;
+  max-width: 360px;
+}
+
+.form-head {
+  margin-bottom: 26px;
+}
+
+.logo-sm {
+  display: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  margin-bottom: 12px;
+}
+
+.form-head h2 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.form-head p {
   margin: 0;
-  font-size: 20px;
+}
+
+.submit-btn {
+  width: 100%;
+  margin-top: 6px;
 }
 
 .tip {
   margin-top: 18px;
   line-height: 1.6;
+}
+
+@media (max-width: 900px) {
+  .login-page {
+    grid-template-columns: 1fr;
+  }
+  .brand-pane {
+    display: none;
+  }
+  .logo-sm {
+    display: block;
+  }
 }
 </style>

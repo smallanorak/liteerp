@@ -7,7 +7,7 @@
       <el-button @click="load" :loading="loading"><el-icon><Refresh /></el-icon>刷新</el-button>
     </div>
 
-    <div class="stat-grid" style="margin-bottom: 14px">
+    <div class="stat-grid hero" style="margin-bottom: 12px">
       <div class="stat-card">
         <div class="label">本月采购额</div>
         <div class="value">{{ money(summary.purchaseMonth) }}</div>
@@ -25,27 +25,31 @@
       <div class="stat-card">
         <div class="label">库存金额</div>
         <div class="value">{{ money(summary.stockAmount) }}</div>
+        <div class="delta flat">当前时点</div>
       </div>
-      <div class="stat-card warn">
+      <div class="stat-card risk" :class="{ ok: !summary.warningCount }" @click="$router.push('/inv/stocks')">
         <div class="label">低库存物料</div>
         <div class="value">{{ summary.warningCount || 0 }}</div>
+        <div class="delta" :class="summary.warningCount ? 'down' : 'up'">
+          {{ summary.warningCount ? '需要补货' : '库存健康' }}
+        </div>
       </div>
     </div>
 
     <div class="stat-grid" style="margin-bottom: 14px">
-      <div class="stat-card">
+      <div class="stat-card compact">
         <div class="label">应收未收</div>
         <div class="value">{{ money(summary.receivable) }}</div>
       </div>
-      <div class="stat-card">
+      <div class="stat-card compact">
         <div class="label">应付未付</div>
         <div class="value">{{ money(summary.payable) }}</div>
       </div>
-      <div class="stat-card">
+      <div class="stat-card compact">
         <div class="label">库存总量</div>
         <div class="value">{{ num(summary.stockQty) }}</div>
       </div>
-      <div class="stat-card">
+      <div class="stat-card compact">
         <div class="label">在管物料</div>
         <div class="value">{{ summary.materialCount || 0 }}</div>
       </div>
@@ -162,18 +166,11 @@ onMounted(async () => {
 .quick .el-button {
   margin-left: 0;
 }
-.delta {
-  margin-top: 4px;
-  font-size: 12px;
-  line-height: 1.2;
+.stat-card.risk {
+  cursor: pointer;
+  transition: box-shadow 0.15s;
 }
-.delta.up {
-  color: #2ea44f;
-}
-.delta.down {
-  color: #e6533c;
-}
-.delta.flat {
-  color: #909399;
+.stat-card.risk:hover {
+  box-shadow: var(--lite-shadow-sm);
 }
 </style>

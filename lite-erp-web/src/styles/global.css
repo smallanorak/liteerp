@@ -51,6 +51,11 @@ body,
   gap: 12px;
 }
 
+/* 主指标：本月经营三条，字号更大、位置更靠左上 */
+.stat-grid.hero {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
 .stat-card {
   background: var(--lite-surface);
   border: 1px solid var(--lite-border);
@@ -71,8 +76,70 @@ body,
   color: var(--lite-text);
 }
 
+.stat-grid.hero .stat-card .value {
+  font-size: 28px;
+  letter-spacing: -0.5px;
+}
+
+/* 风险卡：左侧色条 + 数字着色，一眼能扫到 */
+.stat-card.risk {
+  border-left: 3px solid var(--lite-danger);
+}
+
+.stat-card.risk .value {
+  color: var(--lite-danger);
+}
+
+.stat-card.risk.ok {
+  border-left-color: var(--lite-success);
+}
+
+.stat-card.risk.ok .value {
+  color: var(--lite-success);
+}
+
+/* 次级指标：资金与存量，字号小一号，不跟主指标抢视觉权重 */
+.stat-card.compact {
+  padding: 12px 14px;
+}
+
+.stat-card.compact .label {
+  font-size: 12px;
+}
+
+.stat-card.compact .value {
+  font-size: 18px;
+  margin-top: 2px;
+}
+
 .stat-card.warn .value {
   color: var(--lite-danger);
+}
+
+/* 环比：胶囊标签，绿涨红跌 */
+.delta {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+
+.delta.up {
+  color: var(--lite-success);
+  background: var(--lite-success-soft);
+}
+
+.delta.down {
+  color: var(--lite-danger);
+  background: var(--lite-danger-soft);
+}
+
+.delta.flat {
+  color: var(--lite-text-muted);
+  background: var(--el-fill-color);
 }
 
 .amount {
