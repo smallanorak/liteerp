@@ -26,11 +26,18 @@ body,
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 
 .page-toolbar .spacer {
   flex: 1;
+}
+
+.page-toolbar strong {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--lite-text);
 }
 
 .card {
@@ -64,8 +71,40 @@ body,
 }
 
 .stat-card .label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 13px;
   color: var(--lite-text-muted);
+}
+
+/* 指标语义靠一个小圆点表达：比整条彩色边更安静，也不抢数字的注意力 */
+.stat-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--lite-primary);
+}
+
+.stat-dot.green {
+  background: var(--lite-success);
+}
+
+.stat-dot.orange {
+  background: var(--lite-warning);
+}
+
+.stat-dot.red {
+  background: var(--lite-danger);
+}
+
+.stat-dot.purple {
+  background: #8e6cf0;
+}
+
+.stat-dot.gray {
+  background: var(--lite-border-strong);
 }
 
 .stat-card .value {
@@ -81,21 +120,30 @@ body,
   letter-spacing: -0.5px;
 }
 
-/* 风险卡：左侧色条 + 数字着色，一眼能扫到 */
+/* 风险卡：只让数字和标签点提示风险，不再画整条彩边 */
 .stat-card.risk {
-  border-left: 3px solid var(--lite-danger);
+  cursor: pointer;
+  transition: box-shadow 0.15s;
+}
+
+.stat-card.risk:hover {
+  box-shadow: var(--lite-shadow-sm);
 }
 
 .stat-card.risk .value {
   color: var(--lite-danger);
 }
 
-.stat-card.risk.ok {
-  border-left-color: var(--lite-success);
+.stat-card.risk .stat-dot {
+  background: var(--lite-danger);
 }
 
 .stat-card.risk.ok .value {
   color: var(--lite-success);
+}
+
+.stat-card.risk.ok .stat-dot {
+  background: var(--lite-success);
 }
 
 /* 次级指标：资金与存量，字号小一号，不跟主指标抢视觉权重 */
@@ -164,7 +212,7 @@ body,
 
 /* 空表格给一点呼吸空间，别让「暂无数据」贴在表头上 */
 html .el-table__empty-block {
-  min-height: 160px;
+  min-height: 132px;
 }
 
 html .el-table__empty-text {

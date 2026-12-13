@@ -40,6 +40,8 @@
           <template #title>组织架构</template>
         </el-menu-item>
 
+        <div class="menu-section" v-if="!collapsed">业务单据</div>
+
         <el-sub-menu index="md" v-if="userStore.can('menu:masterdata')">
           <template #title>
             <el-icon><Files /></el-icon>
@@ -82,6 +84,8 @@
           <el-menu-item index="/inv/adjustments">库存调整</el-menu-item>
           <el-menu-item index="/inv/transfers">仓库调拨</el-menu-item>
         </el-sub-menu>
+
+        <div class="menu-section" v-if="!collapsed">资金与设置</div>
 
         <el-sub-menu index="fin" v-if="userStore.can('menu:finance')">
           <template #title>
@@ -336,6 +340,16 @@ html[data-theme='dark'] .aside {
 
 .menu {
   border-right: none;
+}
+
+/* 分组标签：菜单变长后靠它分段，字号压到 11px 不与一级菜单争层级 */
+.menu-section {
+  padding: 0 16px;
+  margin: 12px 0 4px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: rgba(148, 163, 184, 0.75);
+  user-select: none;
 }
 
 /* 选中项不再整块高亮：浅色底 + 左侧 2px 竖条，菜单多时视线不会被大色块抢走 */

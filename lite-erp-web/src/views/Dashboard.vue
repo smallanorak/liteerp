@@ -9,26 +9,26 @@
 
     <div class="stat-grid hero" style="margin-bottom: 12px">
       <div class="stat-card">
-        <div class="label">本月采购额</div>
+        <div class="label"><i class="stat-dot"></i>本月采购额</div>
         <div class="value">{{ money(summary.purchaseMonth) }}</div>
         <div class="delta" :class="deltaClass(summary.purchaseMonth, summary.purchasePrevMonth)">
           {{ deltaText(summary.purchaseMonth, summary.purchasePrevMonth) }}
         </div>
       </div>
       <div class="stat-card">
-        <div class="label">本月销售额</div>
+        <div class="label"><i class="stat-dot green"></i>本月销售额</div>
         <div class="value">{{ money(summary.salesMonth) }}</div>
         <div class="delta" :class="deltaClass(summary.salesMonth, summary.salesPrevMonth)">
           {{ deltaText(summary.salesMonth, summary.salesPrevMonth) }}
         </div>
       </div>
       <div class="stat-card">
-        <div class="label">库存金额</div>
+        <div class="label"><i class="stat-dot purple"></i>库存金额</div>
         <div class="value">{{ money(summary.stockAmount) }}</div>
         <div class="delta flat">当前时点</div>
       </div>
       <div class="stat-card risk" :class="{ ok: !summary.warningCount }" @click="$router.push('/inv/stocks')">
-        <div class="label">低库存物料</div>
+        <div class="label"><i class="stat-dot"></i>低库存物料</div>
         <div class="value">{{ summary.warningCount || 0 }}</div>
         <div class="delta" :class="summary.warningCount ? 'down' : 'up'">
           {{ summary.warningCount ? '需要补货' : '库存健康' }}

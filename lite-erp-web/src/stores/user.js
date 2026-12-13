@@ -2,6 +2,21 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { authApi } from '../api'
 
+/** 后端给的是角色编码，界面上换成中文，免得顶栏出现 ADMIN 这种字眼 */
+const ROLE_LABELS = {
+  ADMIN: '管理员',
+  MANAGER: '经理',
+  SALES: '销售',
+  PURCHASE: '采购',
+  WAREHOUSE: '仓管',
+  FINANCE: '财务',
+  VIEWER: '只读'
+}
+
+function roleLabel(code) {
+  return ROLE_LABELS[code] || code
+}
+
 export const useUserStore = defineStore('user', () => {
   const token = ref(localStorage.getItem('liteerp_token') || '')
   const user = ref(JSON.parse(localStorage.getItem('liteerp_user') || 'null'))
@@ -9,7 +24,7 @@ export const useUserStore = defineStore('user', () => {
   const isLoggedIn = computed(() => !!token.value)
   const isAdmin = computed(() => user.value?.admin === true)
   const permissions = computed(() => user.value?.permissions || [])
-  const roleNames = computed(() => user.value?.roles || [])
+  const roleNames = computed(() => (user.value?.roles || []).map(roleLabel))
 
   /**
    * 是否拥有某权限码。admin 恒为 true（后端登录时已注入全量权限码，

@@ -106,8 +106,17 @@ html:root {
 /* ---------- 表格：表头降噪、数字等宽 ---------- */
 html .el-table th.el-table__cell {
   background: var(--lite-table-head);
-  color: var(--lite-text-secondary);
+  color: var(--lite-text-muted);
+  font-size: 12px;
   font-weight: 500;
+  letter-spacing: 0.02em;
+  height: 40px;
+}
+
+/* 首列通常是单号/名称，稍微压重一点，扫读时先落在这一列 */
+html .el-table__body tr > td:first-child .cell {
+  font-weight: 500;
+  color: var(--lite-text);
 }
 
 html .el-table .cell {
@@ -238,4 +247,11 @@ html[data-theme='dark'] .el-alert--error.is-light {
 html[data-theme='dark'] .el-alert.is-light .el-alert__title,
 html[data-theme='dark'] .el-alert.is-light .el-alert__description {
   color: var(--lite-text-secondary);
+}
+
+/* 深色下卡片靠一道顶部高光从背景里浮起来，比加大阴影更克制 */
+html[data-theme='dark'] .card,
+html[data-theme='dark'] .stat-card,
+html[data-theme='dark'] .kpi {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
