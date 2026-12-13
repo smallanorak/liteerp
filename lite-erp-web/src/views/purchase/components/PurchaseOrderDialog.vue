@@ -112,6 +112,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { purchaseApi } from '../../../api'
+import { submitResultMessage } from '../../../utils/submitResult'
 import { useMaterialPool } from '../../../composables/useMaterialPool'
 
 const props = defineProps({
@@ -310,7 +311,9 @@ async function saveAndSubmit() {
   try {
     // silent：失败信息由这里统一成一句人话，避免再叠一条红色全局提示
     const res = await purchaseApi.confirmOrder(docId, { silent: true })
-    ElMessage.success(res?.message || (res?.instanceId ? '已提交审批' : '已确认，可直接入库'))
+    // 主文案固定说"现在能干什么"，后端给的原因跟在后面，
+    // 反过来会让提示变成一句解释，用户反而看不出下一步
+    ElMessage.success(submitResultMessage(res, '已确认，可直接入库'))
     close()
   } catch (e) {
     // 单据已经存成草稿，必须让用户知道"东西还在"，别以为白填了

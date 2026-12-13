@@ -105,7 +105,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { reportApi, exportApi, financeApi, inventoryApi } from '../../api'
+import { reportApi, exportApi, financeApi, batchApi } from '../../api'
 import { useUserStore } from '../../stores/user'
 import TodayTab from './components/TodayTab.vue'
 import GrossTab from './components/GrossTab.vue'
@@ -242,7 +242,7 @@ async function loadToday() {
   const [o, arap, batches] = await Promise.all([
     reportApi.overview({ startDate: day, endDate: day }),
     financeApi.arap({ type: 'AR', status: 'OPEN', page: 1, size: 100 }),
-    inventoryApi.expiring(30)
+    batchApi.expiring(30)
   ])
   today.value = o || {}
   const now = new Date()

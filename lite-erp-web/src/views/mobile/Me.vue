@@ -46,7 +46,7 @@
         </span>
         <span class="menu-arrow">›</span>
       </button>
-      <button class="m-card menu-row" type="button" @click="$router.push('/')">
+      <button class="m-card menu-row" type="button" @click="toDesktop">
         <span>
           <strong>返回电脑版</strong>
           <small>完整后台功能，建议大屏使用</small>
@@ -94,6 +94,12 @@ const initial = computed(() => String(user.value?.realName || user.value?.userna
 const passwordVisible = ref(false)
 const saving = ref(false)
 const passwordForm = reactive({ oldPassword: '', newPassword: '', confirmPassword: '' })
+
+/** 手机上主动看电脑版：打一个会话标记，路由守卫这次不再把人送回 /m */
+function toDesktop() {
+  sessionStorage.setItem('liteerp_desktop_mode', '1')
+  router.push('/')
+}
 
 function openPassword() {
   passwordForm.oldPassword = ''

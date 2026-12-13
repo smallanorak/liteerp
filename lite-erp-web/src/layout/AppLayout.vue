@@ -200,6 +200,10 @@
       </el-header>
 
       <el-main class="main">
+        <div v-if="narrowScreen" class="narrow-tip">
+          屏幕较窄，表格会横向滚动。现场收货、发货用移动端更顺手。
+          <el-button link type="primary" @click="backToMobile">切到移动端</el-button>
+        </div>
         <router-view v-slot="{ Component }">
           <keep-alive :max="6">
             <component :is="Component" />
@@ -297,11 +301,38 @@ function onManualCommand(cmd) {
     downloadManual()
   }
 }
+
+// 用户从移动端点了「返回电脑版」才会走到这里；窄屏后台表格必然横向滚动，
+// 顶部给一条提示并留一键退回，不硬性拦截。
+const narrowScreen = ref(false)
+function syncNarrow() {
+  narrowScreen.value = window.innerWidth < 768
+}
+function backToMobile() {
+  sessionStorage.removeItem('liteerp_desktop_mode')
+  router.push('/m')
+}
+onMounted(() => {
+  syncNarrow()
+  window.addEventListener('resize', syncNarrow)
+})
+onUnmounted(() => window.removeEventListener('resize', syncNarrow))
 </script>
 
 <style scoped>
 .layout {
   height: 100vh;
+}
+
+.narrow-tip {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--lite-text-muted);
+  background: var(--lite-surface-2);
+  border: 1px solid var(--lite-border);
+  border-radius: 8px;
 }
 
 .aside {

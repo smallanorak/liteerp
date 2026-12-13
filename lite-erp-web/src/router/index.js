@@ -1,6 +1,11 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { ElMessage } from 'element-plus'
 
+/** 小于这个宽度按手机处理：后台表格在这个宽度必然横向溢出 */
+const MOBILE_BREAKPOINT = 768
+/** 用户主动选「返回电脑版」后，本次会话不再拦回移动端 */
+const DESKTOP_MODE_KEY = 'liteerp_desktop_mode'
+
 /**
  * meta.perm 是访问该页面所需的权限码。守卫只做"能不能进"，
  * 页面内的按钮再由 can('xxx') 控制"能不能点"——
@@ -144,6 +149,18 @@ router.beforeEach((to) => {
       // 不要静默跳首页让人以为点了没反应，把原因带回去
       return { path: '/dashboard', query: { denied: to.meta.title || to.path } }
     }
+  }
+  // 手机上直接打开后台地址（扫码、别人发的链接）时表格会横向溢出，
+  // 统一落到现场作业模式；用户点过「返回电脑版」就尊重他的选择，本次会话不再拦。
+  if (
+    window.innerWidth < MOBILE_BREAKPOINT &&
+    sessionStorage.getItem(DESKTOP_MODE_KEY) !== '1' &&
+    to.path !== '/m' &&
+    !to.path.startsWith('/m/') &&
+    to.path !== '/login' &&
+    !to.path.startsWith('/print')
+  ) {
+    return { path: '/m' }
   }
   document.title = to.meta.title ? `${to.meta.title} · LiteERP` : 'LiteERP'
   return true

@@ -128,6 +128,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { salesApi } from '../../../api'
+import { submitResultMessage } from '../../../utils/submitResult'
 import { useMaterialPool } from '../../../composables/useMaterialPool'
 
 const props = defineProps({
@@ -398,7 +399,8 @@ async function saveAndSubmit() {
   }
   try {
     const res = await salesApi.confirmOrder(docId, { silent: true })
-    ElMessage.success(res?.message || (res?.instanceId ? '已提交审批' : '已确认，可直接出库'))
+    // 同采购：先说下一步，再附后端原因
+    ElMessage.success(submitResultMessage(res, '已确认，可直接出库'))
     close()
   } catch (e) {
     ElMessage.warning('已保存为草稿，但提交失败：' + (e?.message || '请到列表手动提交'))
