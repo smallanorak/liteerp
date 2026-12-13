@@ -16,18 +16,19 @@
   * { box-sizing: border-box; }
   body {
     margin: 0;
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
     color: var(--fg);
     line-height: 1.75;
     background: #fff;
   }
   header {
-    color: #fff;
+    color: var(--fg);
     padding: 0;
     background:
-      radial-gradient(70% 130% at 92% -10%, rgba(59, 130, 246, 0.22) 0%, transparent 58%),
-      linear-gradient(120deg, #0a1120 0%, #101a2f 55%, #0d1730 100%);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      radial-gradient(70% 130% at 92% -10%, rgba(59, 130, 246, 0.1) 0%, transparent 58%),
+      linear-gradient(120deg, #fbfdff 0%, #f4f8ff 55%, #eef4ff 100%);
+    border-bottom: 1px solid var(--line);
   }
   .hd-inner {
     max-width: 1180px;
@@ -40,21 +41,21 @@
   }
   .hd-brand { display: flex; align-items: center; gap: 14px; }
   .hd-logo { width: 40px; height: 40px; border-radius: 11px; display: block; }
-  header h1 { margin: 0; font-size: 22px; letter-spacing: 0.2px; }
-  header p { margin: 4px 0 0; font-size: 13px; color: #9fb0c9; }
+  header h1 { margin: 0; font-size: 23px; letter-spacing: -0.01em; }
+  header p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
   .hd-actions { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
   .hd-btn {
     display: inline-block;
     padding: 8px 16px;
     border-radius: 8px;
-    background: #fff;
-    color: var(--brand);
+    background: var(--brand);
+    color: #fff;
     font-size: 13px;
     font-weight: 600;
     text-decoration: none;
   }
-  .hd-btn:hover { background: #e8edfb; }
-  .hd-ver { font-size: 12px; color: #7c8ba3; }
+  .hd-btn:hover { background: var(--brand-deep); }
+  .hd-ver { font-size: 12px; color: var(--muted); }
   .wrap { display: flex; max-width: 1180px; margin: 0 auto; }
   nav {
     width: 250px;
@@ -84,13 +85,14 @@
   main { flex: 1; padding: 36px 44px 90px; min-width: 0; }
   section { margin-bottom: 44px; }
   h2 {
-    font-size: 21px;
+    font-size: 22px;
+    letter-spacing: -0.01em;
     border-bottom: 1px solid var(--line);
     padding-bottom: 8px;
     margin-top: 0;
     scroll-margin-top: 16px;
   }
-  h3 { font-size: 16px; margin: 22px 0 8px; }
+  h3 { font-size: 16px; line-height: 1.5; margin: 22px 0 8px; }
   h4 { font-size: 14px; margin: 16px 0 6px; }
   p { margin: 8px 0; }
   ul, ol { margin: 8px 0; padding-left: 22px; }
@@ -127,7 +129,7 @@
   }
   table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 14px; }
   th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
-  th { background: var(--bg); font-weight: 600; color: #334155; }
+  th { background: var(--bg); font-weight: 500; color: var(--muted); font-size: 12.5px; letter-spacing: 0.02em; }
   tbody tr:nth-child(even) td, table tr:nth-child(even) td { background: #fbfcfe; }
   .back-top {
     position: fixed;

@@ -196,12 +196,21 @@ async function savePassword() {
   flex-direction: column;
   justify-content: space-between;
   padding: 48px 56px;
-  color: #e7edf8;
+  color: var(--lite-text);
   background:
-    radial-gradient(120% 90% at 0% 0%, rgba(59, 130, 246, 0.38) 0%, transparent 55%),
-    radial-gradient(90% 80% at 100% 100%, rgba(29, 78, 216, 0.45) 0%, transparent 60%),
-    linear-gradient(160deg, #0b1220 0%, #111c33 55%, #101a2e 100%);
+    radial-gradient(90% 80% at 0% 0%, rgba(59, 130, 246, 0.12) 0%, transparent 60%),
+    radial-gradient(70% 70% at 100% 100%, rgba(29, 78, 216, 0.08) 0%, transparent 65%),
+    linear-gradient(160deg, #fbfdff 0%, #f4f8ff 60%, #eef4ff 100%);
+  border-right: 1px solid var(--lite-border);
   overflow: hidden;
+}
+
+/* 深色下品牌区跟着转深，否则左边白右边黑，割裂 */
+:global(html[data-theme='dark']) .brand-pane {
+  background:
+    radial-gradient(90% 80% at 0% 0%, rgba(59, 130, 246, 0.22) 0%, transparent 60%),
+    radial-gradient(70% 70% at 100% 100%, rgba(29, 78, 216, 0.2) 0%, transparent 65%),
+    linear-gradient(160deg, #0e1728 0%, #111c33 60%, #0b1220 100%);
 }
 
 /* 细网格，避免大面积纯色显得空 */
@@ -210,8 +219,8 @@ async function savePassword() {
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(148, 163, 184, 0.07) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(148, 163, 184, 0.07) 1px, transparent 1px);
+    linear-gradient(rgba(15, 23, 42, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15, 23, 42, 0.05) 1px, transparent 1px);
   background-size: 40px 40px;
   mask-image: radial-gradient(120% 90% at 30% 20%, #000 0%, transparent 75%);
   pointer-events: none;
@@ -244,16 +253,16 @@ async function savePassword() {
 
 .brand-copy h1 {
   margin: 0 0 14px;
-  font-size: 30px;
-  line-height: 1.42;
+  font-size: 32px;
+  line-height: 1.32;
   font-weight: 600;
   letter-spacing: 0.2px;
 }
 
 .brand-copy p {
   margin: 0 0 26px;
-  color: #9fb0c9;
-  font-size: 14px;
+  color: var(--lite-text-secondary);
+  font-size: 15px;
 }
 
 .brand-copy ul {
@@ -267,9 +276,9 @@ async function savePassword() {
 .brand-copy li {
   position: relative;
   padding-left: 22px;
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 1.7;
-  color: #b6c4d8;
+  color: var(--lite-text-secondary);
 }
 
 .brand-copy li::before {
@@ -284,7 +293,7 @@ async function savePassword() {
 }
 
 .brand-copy strong {
-  color: #ffffff;
+  color: var(--lite-text);
   font-weight: 600;
 }
 
@@ -294,14 +303,14 @@ async function savePassword() {
   align-items: center;
   gap: 10px;
   font-size: 12px;
-  color: #7c8ba3;
+  color: var(--lite-text-muted);
 }
 
 .brand-foot .dot {
   width: 3px;
   height: 3px;
   border-radius: 50%;
-  background: #475569;
+  background: var(--lite-border-strong);
 }
 
 /* ---------- 右：表单区 ---------- */

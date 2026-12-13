@@ -38,15 +38,9 @@
             <el-tag :type="statusType(row.status)" size="small">{{ statusText(row.status) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="240" fixed="right">
+        <el-table-column label="操作" width="150" fixed="right">
           <template #default="{ row }">
-            <el-button v-if="row.status === 'DRAFT' && can('pur:order')" link type="primary" @click="submitOrder(row)">提交审批</el-button>
-            <el-button v-if="row.status === 'DRAFT' && can('pur:order')" link type="primary" @click="openEdit(row)">编辑</el-button>
-            <el-button v-if="row.status === 'CONFIRMED' && can('pur:receipt')" link type="success" @click="openReceive(row)">入库</el-button>
-            <el-button link type="info" @click="openDetail(row)">明细</el-button>
-            <el-popconfirm v-if="row.status === 'DRAFT'" title="确认删除草稿订单？" @confirm="remove(row)">
-              <template #reference><el-button link type="danger">删除</el-button></template>
-            </el-popconfirm>
+            <RowActions :primary="rowActions(row).primary" :more="rowActions(row).more" />
           </template>
         </el-table-column>
       </el-table>
@@ -78,12 +72,13 @@
 
 <script setup>
 import ColumnSetting from '../../components/ColumnSetting.vue'
+import RowActions from '../../components/RowActions.vue'
 import { useColumnPrefs } from '../../composables/useColumnPrefs'
 
 const colPrefs = useColumnPrefs('pur-orders', ['单号', '供应商', '下单日期', '收货仓库', '订单金额', '状态'])
 import { createSortChange } from '../../composables/useTableSort'
 import { ref, reactive, computed, onMounted } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { useRoute } from 'vue-router'
 import { purchaseApi, supplierApi, warehouseApi, materialApi } from '../../api'
 import { useUserStore } from '../../stores/user'
@@ -199,6 +194,35 @@ async function remove(row) {
   await purchaseApi.deleteOrder(row.id)
   ElMessage.success('已删除')
   load()
+}
+
+async function confirmRemove(row) {
+  try {
+    await ElMessageBox.confirm(`删除草稿订单 ${row.docNo}？删除后不可恢复。`, '删除确认', {
+      type: 'warning',
+      confirmButtonText: '删除',
+      cancelButtonText: '取消'
+    })
+  } catch {
+    return
+  }
+  remove(row)
+}
+
+/** 行内操作：状态推进动作放主位，编辑/删除/明细收进「更多」 */
+function rowActions(row) {
+  const more = []
+  let primary = null
+  if (row.status === 'DRAFT' && can('pur:order')) {
+    primary = { label: '提交审批', onClick: () => submitOrder(row) }
+    more.push({ key: 'edit', label: '编辑', onClick: () => openEdit(row) })
+    more.push({ key: 'remove', label: '删除', danger: true, onClick: () => confirmRemove(row) })
+  } else if (row.status === 'CONFIRMED' && can('pur:receipt')) {
+    primary = { label: '入库', type: 'success', onClick: () => openReceive(row) }
+  }
+  more.push({ key: 'detail', label: '明细', onClick: () => openDetail(row) })
+  if (!primary) primary = more.pop()
+  return { primary, more }
 }
 
 async function openDetail(row) {

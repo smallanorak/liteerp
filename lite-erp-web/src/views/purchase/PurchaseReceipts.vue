@@ -24,13 +24,9 @@
             <el-tag :type="statusType(row.status)" size="small">{{ statusText(row.status) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="240" fixed="right">
+        <el-table-column label="操作" width="150" fixed="right">
           <template #default="{ row }">
-            <el-button v-if="row.status === 'DRAFT' && can('pur:receipt')" link type="primary" @click="confirm(row)">确认入库</el-button>
-            <el-button v-if="row.status === 'DRAFT' && can('pur:receipt')" link type="danger" @click="cancel(row)">作废</el-button>
-            <el-button v-if="row.status === 'CONFIRMED' && can('pur:reverse')" link type="warning" @click="reverse(row)">红冲</el-button>
-            <el-button link type="info" @click="openDetail(row)">明细</el-button>
-            <el-button link type="primary" @click="printDoc(row)">打印</el-button>
+            <RowActions :primary="rowActions(row).primary" :more="rowActions(row).more" />
           </template>
         </el-table-column>
       </el-table>
@@ -56,6 +52,7 @@
 
 <script setup>
 import ColumnSetting from '../../components/ColumnSetting.vue'
+import RowActions from '../../components/RowActions.vue'
 import { useColumnPrefs } from '../../composables/useColumnPrefs'
 
 const colPrefs = useColumnPrefs('pur-receipts', ['入库单号', '来源订单', '供应商', '仓库', '入库日期', '金额', '状态'])
@@ -148,6 +145,35 @@ function printDoc(row) {
   window.open(`#/print/pur-receipt/${row.id}`, '_blank')
 }
 
+
+async function confirmCancel(row) {
+  try {
+    await ElMessageBox.confirm(`作废入库单 ${row.docNo}？作废后不影响库存，但不能再确认`, '作废确认', {
+      type: 'warning',
+      confirmButtonText: '作废',
+      cancelButtonText: '取消'
+    })
+  } catch {
+    return
+  }
+  cancel(row)
+}
+
+/** 行内操作：状态推进动作放主位，作废/明细/打印收进「更多」 */
+function rowActions(row) {
+  const more = []
+  let primary = null
+  if (row.status === 'DRAFT' && can('pur:receipt')) {
+    primary = { label: '确认入库', onClick: () => confirm(row) }
+    more.push({ key: 'cancel', label: '作废', danger: true, onClick: () => confirmCancel(row) })
+  } else if (row.status === 'CONFIRMED' && can('pur:reverse')) {
+    primary = { label: '红冲', type: 'warning', onClick: () => reverse(row) }
+  }
+  more.push({ key: 'detail', label: '明细', onClick: () => openDetail(row) })
+  more.push({ key: 'print', label: '打印', onClick: () => printDoc(row) })
+  if (!primary) primary = more.shift()
+  return { primary, more }
+}
 onMounted(load)
 </script>
 

@@ -59,6 +59,7 @@
 
 <script setup>
 import ColumnSetting from '../../components/ColumnSetting.vue'
+import RowActions from '../../components/RowActions.vue'
 import { useColumnPrefs } from '../../composables/useColumnPrefs'
 
 const colPrefs = useColumnPrefs('sal-shipments', ['出库单号', '来源订单', '客户', '仓库', '出库日期', '销售额', '成本', '状态'])
@@ -151,6 +152,35 @@ function printDoc(row) {
   window.open(`#/print/sal-shipment/${row.id}`, '_blank')
 }
 
+
+async function confirmCancel(row) {
+  try {
+    await ElMessageBox.confirm(`作废出库单 ${row.docNo}？作废后不影响库存，但不能再确认`, '作废确认', {
+      type: 'warning',
+      confirmButtonText: '作废',
+      cancelButtonText: '取消'
+    })
+  } catch {
+    return
+  }
+  cancel(row)
+}
+
+/** 行内操作：状态推进动作放主位，作废/明细/打印收进「更多」 */
+function rowActions(row) {
+  const more = []
+  let primary = null
+  if (row.status === 'DRAFT' && can('sal:shipment')) {
+    primary = { label: '确认出库', onClick: () => confirm(row) }
+    more.push({ key: 'cancel', label: '作废', danger: true, onClick: () => confirmCancel(row) })
+  } else if (row.status === 'CONFIRMED' && can('sal:reverse')) {
+    primary = { label: '红冲', type: 'warning', onClick: () => reverse(row) }
+  }
+  more.push({ key: 'detail', label: '明细', onClick: () => openDetail(row) })
+  more.push({ key: 'print', label: '打印', onClick: () => printDoc(row) })
+  if (!primary) primary = more.shift()
+  return { primary, more }
+}
 onMounted(load)
 </script>
 

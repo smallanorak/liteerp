@@ -96,6 +96,7 @@
 
 <script setup>
 import ColumnSetting from '../../components/ColumnSetting.vue'
+import RowActions from '../../components/RowActions.vue'
 import { useColumnPrefs } from '../../composables/useColumnPrefs'
 
 const colPrefs = useColumnPrefs('pur-returns', ['退货单号', '原入库单', '供应商', '仓库', '退货日期', '金额', '状态'])
@@ -212,6 +213,34 @@ async function openDetail(row) {
   detailVisible.value = true
 }
 
+
+async function confirmCancel(row) {
+  try {
+    await ElMessageBox.confirm(`作废退货单 ${row.docNo}？作废后原入库单恢复可退数量`, '作废确认', {
+      type: 'warning',
+      confirmButtonText: '作废',
+      cancelButtonText: '取消'
+    })
+  } catch {
+    return
+  }
+  cancel(row)
+}
+
+/** 行内操作：状态推进动作放主位，作废/明细/打印收进「更多」 */
+function rowActions(row) {
+  const more = []
+  let primary = null
+  if (row.status === 'DRAFT') {
+    primary = { label: '确认退货', onClick: () => confirm(row) }
+    more.push({ key: 'cancel', label: '作废', danger: true, onClick: () => confirmCancel(row) })
+  } else if (row.status === 'CONFIRMED' && can('pur:reverse')) {
+    primary = { label: '红冲', type: 'warning', onClick: () => reverse(row) }
+  }
+  more.push({ key: 'detail', label: '明细', onClick: () => openDetail(row) })
+  if (!primary) primary = more.shift()
+  return { primary, more }
+}
 onMounted(load)
 </script>
 
