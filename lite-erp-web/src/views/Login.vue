@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="login-page">
     <!-- 左：品牌区，讲清楚这是什么、能干什么，不放表单 -->
     <section class="brand-pane">
@@ -57,7 +57,7 @@
         </el-form>
 
         <div class="tip muted">
-          同一套系统服务多家公司时，同名账号需要填写账套编码区分。
+          同名账号在不同账套重复时，填账套编码区分。
         </div>
       </div>
     </section>
