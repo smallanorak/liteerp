@@ -250,6 +250,25 @@ html [role='button']:focus-visible {
   outline-offset: 2px;
 }
 
+/* 表格行内「更多」弹层：挂到 body，样式得写成全局 */
+.row-actions-pop.el-popover.el-popper {
+  padding: 6px;
+  min-width: 104px;
+}
+
+.row-actions-pop .el-button {
+  justify-content: flex-start;
+  width: 100%;
+  margin: 0;
+  padding: 4px 8px;
+  height: 30px;
+  font-size: 13px;
+}
+
+.row-actions-pop .el-button.is-danger {
+  color: var(--lite-danger);
+}
+
 /* 动效降级：系统设了「减少动态效果」就不要再位移 */
 @media (prefers-reduced-motion: reduce) {
   .kpi,
