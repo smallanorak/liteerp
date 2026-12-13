@@ -7,6 +7,7 @@
       </el-radio-group>
       <el-input v-if="tab === 'invoices'" v-model="query.keyword" placeholder="票号 / 往来单位" clearable
         style="width: 220px; margin-left: 12px" @keyup.enter="reload" @clear="reload" />
+      <ColumnSetting :prefs="colPrefs" />
       <div class="spacer"></div>
       <el-button v-if="tab === 'invoices'" type="primary" :disabled="!can('fin:invoice')" @click="openCreate">
         登记发票
@@ -16,26 +17,26 @@
     <template v-if="tab === 'invoices'">
       <div class="card">
         <el-table :data="rows" v-loading="loading" stripe border>
-          <el-table-column prop="invoiceNo" label="发票号码" width="150" />
-          <el-table-column label="方向" width="90" align="center">
+          <el-table-column v-if="colPrefs.showCol('发票号码')" prop="invoiceNo" label="发票号码" width="150" />
+          <el-table-column v-if="colPrefs.showCol('方向')" label="方向" width="90" align="center">
             <template #default="{ row }">
               <el-tag size="small" :type="row.direction === 'IN' ? 'success' : 'warning'">
                 {{ row.direction === 'IN' ? '进项' : '销项' }}
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="partnerName" label="往来单位" min-width="160" show-overflow-tooltip />
-          <el-table-column prop="invoiceDate" label="开票日期" width="115" />
-          <el-table-column prop="amountExTax" label="不含税" width="120" align="right">
+          <el-table-column v-if="colPrefs.showCol('往来单位')" prop="partnerName" label="往来单位" min-width="160" show-overflow-tooltip />
+          <el-table-column v-if="colPrefs.showCol('开票日期')" prop="invoiceDate" label="开票日期" width="115" />
+          <el-table-column v-if="colPrefs.showCol('不含税')" prop="amountExTax" label="不含税" width="120" align="right">
             <template #default="{ row }">{{ money(row.amountExTax) }}</template>
           </el-table-column>
-          <el-table-column prop="taxAmount" label="税额" width="110" align="right">
+          <el-table-column v-if="colPrefs.showCol('税额')" prop="taxAmount" label="税额" width="110" align="right">
             <template #default="{ row }">{{ money(row.taxAmount) }}</template>
           </el-table-column>
-          <el-table-column prop="totalAmount" label="价税合计" width="130" align="right">
+          <el-table-column v-if="colPrefs.showCol('价税合计')" prop="totalAmount" label="价税合计" width="130" align="right">
             <template #default="{ row }">{{ money(row.totalAmount) }}</template>
           </el-table-column>
-          <el-table-column label="勾稽状态" width="110" align="center">
+          <el-table-column v-if="colPrefs.showCol('勾稽状态')" label="勾稽状态" width="110" align="center">
             <template #default="{ row }">
               <el-tag size="small" :type="matchType(row.status)">{{ matchText(row.status) }}</el-tag>
             </template>
@@ -192,6 +193,10 @@
 </template>
 
 <script setup>
+import ColumnSetting from '../../components/ColumnSetting.vue'
+import { useColumnPrefs } from '../../composables/useColumnPrefs'
+
+const colPrefs = useColumnPrefs('fin-invoices', ['发票号码', '方向', '往来单位', '开票日期', '不含税', '税额', '价税合计', '勾稽状态'])
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { invoiceApi, supplierApi, customerApi } from '../../api'

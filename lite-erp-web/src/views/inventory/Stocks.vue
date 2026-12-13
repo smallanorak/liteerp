@@ -8,6 +8,7 @@
       </el-select>
       <el-checkbox v-model="query.onlyPositive" @change="reload">只看有库存</el-checkbox>
       <el-button @click="reload">查询</el-button>
+      <ColumnSetting :prefs="colPrefs" />
       <div class="spacer"></div>
       <el-button text @click="downloadInitTpl">
         <el-icon><Download /></el-icon>期初模板
@@ -40,34 +41,34 @@
 
     <div class="card">
       <el-table :data="rows" v-loading="loading" stripe border>
-        <el-table-column prop="warehouseName" label="仓库" width="110" />
-        <el-table-column prop="materialCode" label="物料编码" width="120" />
-        <el-table-column prop="materialName" label="物料名称" min-width="170" />
-        <el-table-column prop="unitName" label="单位" width="70" />
-        <el-table-column prop="qty" label="现存量" width="110" align="right">
+        <el-table-column v-if="colPrefs.showCol('仓库')" prop="warehouseName" label="仓库" width="110" />
+        <el-table-column v-if="colPrefs.showCol('物料编码')" prop="materialCode" label="物料编码" width="120" />
+        <el-table-column v-if="colPrefs.showCol('物料名称')" prop="materialName" label="物料名称" min-width="170" />
+        <el-table-column v-if="colPrefs.showCol('单位')" prop="unitName" label="单位" width="70" />
+        <el-table-column v-if="colPrefs.showCol('现存量')" prop="qty" label="现存量" width="110" align="right">
           <template #default="{ row }">
             <span :style="{ color: row.warning ? '#e6533c' : 'inherit', fontWeight: row.warning ? 600 : 400 }">
               {{ num(row.qty) }}
             </span>
           </template>
         </el-table-column>
-        <el-table-column prop="safetyStock" label="安全库存" width="110" align="right">
+        <el-table-column v-if="colPrefs.showCol('安全库存')" prop="safetyStock" label="安全库存" width="110" align="right">
           <template #default="{ row }">{{ num(row.safetyStock) }}</template>
         </el-table-column>
-        <el-table-column prop="avgCost" label="平均成本" width="110" align="right">
+        <el-table-column v-if="colPrefs.showCol('平均成本')" prop="avgCost" label="平均成本" width="110" align="right">
           <template #default="{ row }">{{ money(row.avgCost) }}</template>
         </el-table-column>
-        <el-table-column prop="amount" label="库存金额" width="130" align="right">
+        <el-table-column v-if="colPrefs.showCol('库存金额')" prop="amount" label="库存金额" width="130" align="right">
           <template #default="{ row }">{{ money(row.amount) }}</template>
         </el-table-column>
-        <el-table-column label="状态" width="100" align="center">
+        <el-table-column v-if="colPrefs.showCol('状态')" label="状态" width="100" align="center">
           <template #default="{ row }">
             <el-tag :type="row.warning ? 'danger' : 'success'" size="small">
               {{ row.warning ? '低于安全库存' : '正常' }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="lastTxnAt" label="最近变动" width="160" />
+        <el-table-column v-if="colPrefs.showCol('最近变动')" prop="lastTxnAt" label="最近变动" width="160" />
       </el-table>
 
       <el-pagination class="pager" layout="total, sizes, prev, pager, next" :total="total"
@@ -79,6 +80,10 @@
 </template>
 
 <script setup>
+import ColumnSetting from '../../components/ColumnSetting.vue'
+import { useColumnPrefs } from '../../composables/useColumnPrefs'
+
+const colPrefs = useColumnPrefs('inv-stocks', ['仓库', '物料编码', '物料名称', '单位', '现存量', '安全库存', '平均成本', '库存金额', '状态', '最近变动'])
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { inventoryApi, warehouseApi, exportApi } from '../../api'

@@ -13,6 +13,7 @@
         <el-option label="已结清" value="SETTLED" />
       </el-select>
       <el-button @click="reload">查询</el-button>
+      <ColumnSetting :prefs="colPrefs" />
       <div class="spacer"></div>
       <el-button v-if="can('fin:opening')" @click="pickImport">期初挂账导入</el-button>
       <el-button text @click="downloadTpl">下载模板</el-button>
@@ -43,22 +44,22 @@
 
     <div class="card">
       <el-table :data="rows" v-loading="loading" @sort-change="onSortChange" stripe border>
-        <el-table-column prop="docNo" label="台账单号" width="170" sortable="custom" />
-        <el-table-column prop="partnerName" label="往来单位" min-width="180" show-overflow-tooltip />
-        <el-table-column prop="sourceNo" label="来源单据" width="170" />
-        <el-table-column prop="bizDate" label="业务日期" width="115" sortable="custom" />
-        <el-table-column prop="amount" sortable="custom" label="金额" width="120" align="right">
+        <el-table-column v-if="colPrefs.showCol('台账单号')" prop="docNo" label="台账单号" width="170" sortable="custom" />
+        <el-table-column v-if="colPrefs.showCol('往来单位')" prop="partnerName" label="往来单位" min-width="180" show-overflow-tooltip />
+        <el-table-column v-if="colPrefs.showCol('来源单据')" prop="sourceNo" label="来源单据" width="170" />
+        <el-table-column v-if="colPrefs.showCol('业务日期')" prop="bizDate" label="业务日期" width="115" sortable="custom" />
+        <el-table-column v-if="colPrefs.showCol('金额')" prop="amount" sortable="custom" label="金额" width="120" align="right">
           <template #default="{ row }">{{ money(row.amount) }}</template>
         </el-table-column>
-        <el-table-column prop="settledAmount" label="已核销" width="120" align="right">
+        <el-table-column v-if="colPrefs.showCol('已核销')" prop="settledAmount" label="已核销" width="120" align="right">
           <template #default="{ row }">{{ money(row.settledAmount) }}</template>
         </el-table-column>
-        <el-table-column prop="balance" label="未结余额" width="120" align="right" sortable="custom">
+        <el-table-column v-if="colPrefs.showCol('未结余额')" prop="balance" label="未结余额" width="120" align="right" sortable="custom">
           <template #default="{ row }">
             <strong>{{ money(row.balance) }}</strong>
           </template>
         </el-table-column>
-        <el-table-column label="状态" width="100" align="center">
+        <el-table-column v-if="colPrefs.showCol('状态')" label="状态" width="100" align="center">
           <template #default="{ row }">
             <el-tag :type="statusType(row.status)" size="small">{{ statusText(row.status) }}</el-tag>
           </template>
@@ -110,6 +111,10 @@
 </template>
 
 <script setup>
+import ColumnSetting from '../../components/ColumnSetting.vue'
+import { useColumnPrefs } from '../../composables/useColumnPrefs'
+
+const colPrefs = useColumnPrefs('fin-arap', ['台账单号', '往来单位', '来源单据', '业务日期', '金额', '已核销', '未结余额', '状态'])
 import { createSortChange } from '../../composables/useTableSort'
 import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
