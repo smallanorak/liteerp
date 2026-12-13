@@ -747,7 +747,7 @@
       </div>
       <div class="card">
         <h3>Q：怎么备份数据？</h3>
-        <p>界面「系统设置 → 数据备份」，或命令行 <code>python3 scripts/backup.py --out backups</code>。恢复前必须先停服务。</p>
+        <p>「系统设置」页的「数据备份」区块点「下载备份包」（zip 内含 manifest 与库文件），或命令行 <code>python3 scripts/backup.py --out backups</code>。恢复用 <code>python3 scripts/restore.py</code>，它会在覆盖前检查端口是否被占用。</p>
       </div>
       <div class="card">
         <h3>Q：单据被驳回了，改完怎么重新提交？</h3>
