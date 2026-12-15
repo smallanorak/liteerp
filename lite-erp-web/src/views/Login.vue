@@ -18,7 +18,7 @@
       </div>
 
       <div class="brand-foot">
-        <span>在线演示：sales01 / Demo@2026</span>
+        <span>在线演示：demo / Demo@2026（只读）</span>
         <span class="dot"></span>
         <span>开源 MIT</span>
       </div>
