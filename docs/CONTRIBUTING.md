@@ -30,7 +30,7 @@ npm install --registry=https://registry.npmmirror.com
 npm run dev                            # http://localhost:5173
 ```
 
-`dev` profile 用 H2 内存库，重启即重置，可以随便造数据。默认账号 `admin / admin123`。
+`dev` profile 用 H2 内存库，重启即重置，可以随便造数据。首次启动自动建管理员账号，口令见 `AdminInitializer`，只在本机用。
 
 ---
 

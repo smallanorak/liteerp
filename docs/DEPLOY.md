@@ -53,7 +53,7 @@ npm install --registry=https://registry.npmmirror.com
 npm run dev          # http://localhost:5173
 ```
 
-本地 `dev` 档首次启动会建 `admin / admin123`，只用于本机开发，部署到任何可访问的环境前必须改掉。
+本地 `dev` 档首次启动会建管理员账号，默认口令只在代码里定义，仅用于本机开发，部署到任何可访问的环境前必须改掉。
 
 > 本机 8080 被占用时加 `--server.port=8088`，同时把前端代理指过去：
 > `VITE_PROXY_TARGET=http://127.0.0.1:8088 npm run dev`
@@ -194,7 +194,7 @@ docker compose down -v            # 停止并删除数据（危险）
 | `DB_USER` / `DB_PASSWORD` | `liteerp` / `liteerp` | 账号密码 |
 | `DB_POOL_SIZE` | `20` | Hikari 最大连接数 |
 | `LITEERP_JWT_SECRET` | 内置占位串 | **生产必须换** |
-| `LITEERP_ADMIN_PASSWORD` | `admin123` | 仅在 admin 不存在时生效 |
+| `LITEERP_ADMIN_PASSWORD` | 无默认值 | 仅在 admin 不存在时生效；不配则生成一次性随机口令并强制首次登录改密 |
 | `LITEERP_CORS_ORIGINS` | `localhost:5173` 等 | 允许的跨域来源，逗号分隔；**禁止配 `*`**（会与携带凭据的 CORS 组合成任意源可用） |
 
 ---

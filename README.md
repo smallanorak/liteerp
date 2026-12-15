@@ -92,7 +92,7 @@ java -jar lite-erp-server/target/lite-erp.jar --spring.profiles.active=dev
 cd lite-erp-web && npm install && npm run dev
 ```
 
-启动后访问 http://localhost:5173，用本地 dev 档初始化的管理员账号登录（`dev` profile 首次启动创建 `admin / admin123`，仅本机开发用，部署后必须改）；接口文档位于 http://localhost:8080/doc.html
+启动后访问 http://localhost:5173，用本地 dev 档首次启动时自动创建的管理员账号登录（默认口令定义在 `AdminInitializer` 里，仅本机开发用，部署到任何可访问环境前必须改）；接口文档位于 http://localhost:8080/doc.html
 
 如需业务数据，两条路选一条：
 
