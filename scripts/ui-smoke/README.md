@@ -10,7 +10,7 @@
    cd <仓库根>
    java -jar lite-erp-server/target/lite-erp.jar
    ```
-   注意 dev profile 的账号是 `admin / admin123 / demo`，不是线上演示的 `Erp@2026`。
+   注意 dev profile 用的是本机初始化的管理员账号（口令见 `AdminInitializer`），不是线上演示账号。
 2. 前端 `vite` dev 在 `localhost:5173`（`npm run dev`，已配 `/api` 代理）。
 3. `pip install playwright`，本机装有 Edge。
 

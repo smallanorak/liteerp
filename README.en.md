@@ -88,7 +88,7 @@ java -jar lite-erp-server/target/lite-erp.jar --spring.profiles.active=dev
 cd lite-erp-web && npm install && npm run dev
 ```
 
-Open http://localhost:5173 and sign in with the admin account created on first `dev` boot (`admin / admin123`, local development only — change it before any deployment). API docs: http://localhost:8080/doc.html
+Open http://localhost:5173 and sign in with the admin account created on first `dev` boot (its default password is defined in `AdminInitializer`, local development only — change it before any deployment). API docs: http://localhost:8080/doc.html
 
 For business data, pick one:
 
