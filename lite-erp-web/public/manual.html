@@ -225,12 +225,13 @@
         <p>演示环境：<code>http://www.nohub.site/erp/</code>（默认账套编码 <code>demo</code>，登录页「账套」可留空，用户名全局唯一时会自动定位）。</p>
         <table>
           <tr><th>用户名</th><th>密码</th><th>姓名</th><th>角色</th><th>适用场景</th></tr>
+          <tr><td><code>demo</code></td><td><code>Demo@2026</code></td><td>演示访客</td><td>VIEWER</td><td>只读浏览，不改任何数据</td></tr>
           <tr><td><code>sales01</code></td><td><code>Demo@2026</code></td><td>销售专员</td><td>SALES</td><td>销售订单、发货、退货、客户</td></tr>
           <tr><td><code>purchase01</code></td><td><code>Demo@2026</code></td><td>采购专员</td><td>PURCHASER</td><td>采购订单、收货、退货、供应商</td></tr>
           <tr><td><code>warehouse01</code></td><td><code>Demo@2026</code></td><td>仓管员</td><td>WAREHOUSE</td><td>库存查询、调拨、盘点、出入库</td></tr>
           <tr><td><code>finance01</code></td><td><code>Demo@2026</code></td><td>财务专员</td><td>FINANCE</td><td>应收应付、发票、结算</td></tr>
         </table>
-        <p class="warn">演示环境只开放上面四个业务岗位账号，管理员账号不对外提供。这些口令仅用于演示，生产部署请务必改用强口令并删除演示账号。连续登录失败 5 次会锁定 10 分钟，演示时避免反复试错。</p>
+        <p class="warn">演示环境只开放上面 1 个只读访客账号和 4 个业务岗位账号，管理员账号不对外提供。这些口令仅用于演示，生产部署请务必改用强口令并删除演示账号。连续登录失败 5 次会锁定 10 分钟，演示时避免反复试错。</p>
       </div>
 
       <h3>1.2 本地开发账号</h3>

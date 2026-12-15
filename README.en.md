@@ -23,12 +23,13 @@ Demo site: **<http://www.nohub.site/erp/>**
 
 | Username | Password | Role |
 | --- | --- | --- |
+| `demo` | `Demo@2026` | Read-only visitor |
 | `sales01` | `Demo@2026` | Sales |
 | `purchase01` | `Demo@2026` | Purchasing |
 | `warehouse01` | `Demo@2026` | Warehouse |
 | `finance01` | `Demo@2026` | Finance |
 
-Only these four business-role accounts are exposed on the demo site: each can run its own documents but cannot see users, roles, tenants or system settings. No administrator account is published; ask the maintainer if you need an admin walkthrough. See [demo accounts](docs/DEMO-ACCOUNTS.md) for per-role menus. Data on the demo site may be modified by visitors; if a password no longer works, follow the steps in that document.
+Only one read-only visitor account and four business-role accounts are exposed on the demo site: each can run its own documents but cannot see users, roles, tenants or system settings. No administrator account is published; ask the maintainer if you need an admin walkthrough. See [demo accounts](docs/DEMO-ACCOUNTS.md) for per-role menus. Data on the demo site may be modified by visitors; if a password no longer works, follow the steps in that document.
 
 ---
 

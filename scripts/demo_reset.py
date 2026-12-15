@@ -41,7 +41,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 
 TAG = "[demo-reset]"
 DEMO_PASSWORD = "Demo@2026"
-DEMO_USERS = ["manager01", "sales01", "purchase01", "warehouse01", "finance01"]
+DEMO_USERS = ["demo", "sales01", "purchase01", "warehouse01", "finance01"]  # demo 为只读访客，其余为业务岗；ADMIN 角色不对外
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -99,7 +99,7 @@ def reset_passwords(base, admin_token, dry_run):
     for name in DEMO_USERS:
         uid = by_name.get(name)
         if not uid:
-            log(f"{name}：账号不存在或已被删除，需按 DEMO-ACCOUNTS.md 的应急 SQL 重建")
+            log(f"{name}：账号不存在或已被删除，见 DEMO-ACCOUNTS.md 的「账号缺失怎么补」")
             failed += 1
             continue
         if dry_run:
