@@ -103,7 +103,7 @@ const logoUrl = import.meta.env.BASE_URL + 'logo.svg'
 
 const formRef = ref()
 const loading = ref(false)
-// 不再预填 admin/admin123：把默认口令印在输入框里，等于把"没改密码"变成常态
+// 不再预填默认管理员口令：把口令印在输入框里，等于把"没改密码"变成常态
 const form = reactive({ username: '', password: '', tenantCode: '' })
 const rules = {
   username: [{ required: true, message: '请输入账号', trigger: 'blur' }],
