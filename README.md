@@ -23,13 +23,12 @@
 
 | 用户名 | 密码 | 角色 |
 | --- | --- | --- |
-| `admin` | `Erp@2026` | 系统管理员 |
 | `sales01` | `Demo@2026` | 销售 |
 | `purchase01` | `Demo@2026` | 采购 |
 | `warehouse01` | `Demo@2026` | 仓管 |
 | `finance01` | `Demo@2026` | 财务 |
 
-完整账号与角色权限差异见[演示账号](docs/DEMO-ACCOUNTS.md)。演示站数据会被访客改动，账号可能被改密，登录失败时按[恢复办法](docs/DEMO-ACCOUNTS.md)处理。
+演示环境只开放上面四个业务岗位账号：能走各自的单据流，看不到用户、角色、租户与系统设置。管理员账号不对外提供，需要管理员视角演示请联系维护者。各角色可见菜单见[演示账号](docs/DEMO-ACCOUNTS.md)。演示站数据会被访客改动，账号可能被改密，登录失败时同样按该文档处理。
 
 ---
 
@@ -93,7 +92,7 @@ java -jar lite-erp-server/target/lite-erp.jar --spring.profiles.active=dev
 cd lite-erp-web && npm install && npm run dev
 ```
 
-启动后访问 http://localhost:5173，使用 `admin / admin123` 登录；接口文档位于 http://localhost:8080/doc.html
+启动后访问 http://localhost:5173，用本地 dev 档初始化的管理员账号登录（`dev` profile 首次启动创建 `admin / admin123`，仅本机开发用，部署后必须改）；接口文档位于 http://localhost:8080/doc.html
 
 如需业务数据，两条路选一条：
 
@@ -162,7 +161,7 @@ BASE_URL=http://localhost:8080 python3 scripts/smoke_test.py
 
 想验证「能不能对上账」，跑 `python3 scripts/smoke_test.py`：24 步里包含一次真实的数据核对，不是只看接口返回 200。
 
-想看更完整的演示数据（本页截图就是这套）：`python3 scripts/seed_showcase.py` 会开一个独立账套「青岛精工机械有限公司」，灌 12 个物料、6 客户、5 供应商，并按 2026-07 至 2026-12 每月生成采购入库、销售出库与进销发票，库龄四档、批次效期、临期预警、授信占用都有数据。脚本可重复执行，已有单据的月份会跳过；账号 `demo / Demo@2026`，账套编码 `qdshow2`。
+想看更完整的演示数据（本页截图就是这套）：`python3 scripts/seed_showcase.py` 会开一个独立账套「青岛精工机械有限公司」，灌 12 个物料、6 客户、5 供应商，并按 2026-07 至 2026-12 每月生成采购入库、销售出库与进销发票，库龄四档、批次效期、临期预警、授信占用都有数据。脚本可重复执行，已有单据的月份会跳过。脚本会在本机新建一个独立账套（编码 `qdshow2`），账号就是脚本里那组造数账号，只用于本地还原截图，线上演示站不提供。
 
 ---
 
@@ -383,7 +382,7 @@ liteerp/
 - [产品需求文档（PRD）](docs/PRD.md) —— 产品、运营、用户三视角的完整设计推演
 - [技术设计方案](docs/ARCHITECTURE.md) —— 模块划分、核心决策、并发与一致性、扩展点
 - [部署指南](docs/DEPLOY.md) —— 本地、单机、Docker、生产注意事项
-- [演示账号](docs/DEMO-ACCOUNTS.md) —— 线上演示环境的 6 个账号、角色权限差异与改密后恢复办法
+- [演示账号](docs/DEMO-ACCOUNTS.md) —— 线上演示环境开放的 4 个业务账号、角色权限差异与改密后处理办法
 - [贡献指南](docs/CONTRIBUTING.md) —— 开发规范、提交约束、代码红线
 - [更新日志](CHANGELOG.md) —— 版本变更、修复记录与升级说明
 - [界面体验审核](docs/UI-体验审核-2026-12-13.md) —— 六批逐项审的问题、改法与实测记录，含本地三端自测那一轮

@@ -53,7 +53,7 @@ npm install --registry=https://registry.npmmirror.com
 npm run dev          # http://localhost:5173
 ```
 
-默认账号：`admin / admin123`。
+本地 `dev` 档首次启动会建 `admin / admin123`，只用于本机开发，部署到任何可访问的环境前必须改掉。
 
 > 本机 8080 被占用时加 `--server.port=8088`，同时把前端代理指过去：
 > `VITE_PROXY_TARGET=http://127.0.0.1:8088 npm run dev`
@@ -156,7 +156,7 @@ docker compose -f deploy/docker-compose.yml exec server sh -c \
 | --- | --- | --- |
 | Web 端口 | 80 | `.env` 中 `WEB_PORT` |
 | 后端端口 | 8080 | `.env` 中 `SERVER_PORT` |
-| MySQL 密码 | liteerp123 | `.env` 中 `MYSQL_PASSWORD` |
+| MySQL 密码 | 无默认值，`deploy/docker-compose.yml` 里的兜底值只用于本机演示，必须改 | `.env` 中 `MYSQL_PASSWORD` |
 | 管理员密码 | **无默认值**（未配置则生成一次性随机口令，并强制首次登录改密） | `.env` 中 `LITEERP_ADMIN_PASSWORD` |
 | JWT 密钥 | **无默认值，未配置直接启动失败** | `.env` 中 `JWT_SECRET`（`openssl rand -base64 48`） |
 

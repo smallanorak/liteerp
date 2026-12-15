@@ -23,13 +23,12 @@ Demo site: **<http://www.nohub.site/erp/>**
 
 | Username | Password | Role |
 | --- | --- | --- |
-| `admin` | `Erp@2026` | Administrator |
 | `sales01` | `Demo@2026` | Sales |
 | `purchase01` | `Demo@2026` | Purchasing |
 | `warehouse01` | `Demo@2026` | Warehouse |
 | `finance01` | `Demo@2026` | Finance |
 
-See [demo accounts](docs/DEMO-ACCOUNTS.md) for the full list and role differences. Data on the demo site may be modified by visitors; if a password no longer works, follow the recovery steps there.
+Only these four business-role accounts are exposed on the demo site: each can run its own documents but cannot see users, roles, tenants or system settings. No administrator account is published; ask the maintainer if you need an admin walkthrough. See [demo accounts](docs/DEMO-ACCOUNTS.md) for per-role menus. Data on the demo site may be modified by visitors; if a password no longer works, follow the steps in that document.
 
 ---
 
@@ -89,7 +88,7 @@ java -jar lite-erp-server/target/lite-erp.jar --spring.profiles.active=dev
 cd lite-erp-web && npm install && npm run dev
 ```
 
-Open http://localhost:5173 and sign in with `admin / admin123`. API docs: http://localhost:8080/doc.html
+Open http://localhost:5173 and sign in with the admin account created on first `dev` boot (`admin / admin123`, local development only — change it before any deployment). API docs: http://localhost:8080/doc.html
 
 For business data, pick one:
 
@@ -102,7 +101,7 @@ BASE_URL=http://localhost:8080 python3 scripts/seed_demo.py
 
 The sample includes one batch expiring in 30 days and two materials with a floor price, so expiry alerts and price guards have something to show.
 
-For the fuller dataset behind the screenshots on this page, run `python3 scripts/seed_showcase.py`. It provisions a separate account book ("Qingdao Jinggong Machinery") with 12 materials, 6 customers, 5 suppliers, and monthly purchase receipts, shipments and invoices from 2026-07 through 2026-12 — enough for inventory aging, batch expiry, expiry warnings and credit usage to all have real numbers. Re-running is safe: existing documents per month are skipped. Login `demo / Demo@2026`, tenant code `qdshow2`.
+For the fuller dataset behind the screenshots on this page, run `python3 scripts/seed_showcase.py`. It provisions a separate account book ("Qingdao Jinggong Machinery") with 12 materials, 6 customers, 5 suppliers, and monthly purchase receipts, shipments and invoices from 2026-07 through 2026-12 — enough for inventory aging, batch expiry, expiry warnings and credit usage to all have real numbers. Re-running is safe: existing documents per month are skipped. It creates a separate local account book (tenant code `qdshow2`) with the seed account baked into the script — that account exists only for reproducing the screenshots locally and is not available on the public demo.
 
 On a phone, open the same URL: screens narrower than 768 px land on `/#/m` automatically (stock, scanning, tasks, receipt/shipment confirmation). **Me → desktop version** overrides it for the session, and a banner at the top of the back office switches back.
 
