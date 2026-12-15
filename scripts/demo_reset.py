@@ -135,13 +135,17 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--base-url", default=os.environ.get("BASE_URL", "http://127.0.0.1:8088"))
     ap.add_argument("--admin", default=os.environ.get("LITEERP_USER", "admin"))
-    ap.add_argument("--admin-password", default=os.environ.get("LITEERP_ADMIN_PASSWORD", "Erp@2026"))
+    ap.add_argument("--admin-password", default=os.environ.get("LITEERP_ADMIN_PASSWORD", ""))
     ap.add_argument("--baseline", help="基准备份包，给了就先恢复快照（H2 需先停服）")
     ap.add_argument("--seed", action="store_true", help="重建演示业务数据（seed_demo_business.py）")
     ap.add_argument("--dry-run", action="store_true", help="只打印步骤，不改任何数据")
     args = ap.parse_args()
 
     base = args.base_url.rstrip("/")
+
+    if not args.admin_password:
+        log("未提供管理员口令：用 --admin-password 或环境变量 LITEERP_ADMIN_PASSWORD 指定")
+        return 1
 
     admin = login(base, args.admin, args.admin_password)
     if not admin:

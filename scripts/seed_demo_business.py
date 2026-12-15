@@ -8,7 +8,8 @@ LiteERP 业务演示数据生成脚本（线上/本地通用）
   → 采购退货 / 销售退货 → 收付款核销 → 发票与票单勾稽 → 库存调整 / 仓库调拨
 
 用法：
-  BASE_URL=http://127.0.0.1:8081 ERP_USER=admin ERP_PASSWORD='Erp@2026' python3 seed_demo_business.py
+  BASE_URL=http://127.0.0.1:8081 ERP_USER=<账号> ERP_PASSWORD=<口令> python3 seed_demo_business.py
+  （账号口令从部署环境的环境变量取，不要写进脚本或文档）
 
 幂等：所有主数据编码以 DM 开头、单据备注带「演示数据」前缀，重复执行会先跳过已存在的主数据，
       单据按 remark 标记跳过，不会无限堆数据。
@@ -21,8 +22,8 @@ import urllib.request
 from datetime import date, timedelta
 
 BASE = os.environ.get("BASE_URL", "http://127.0.0.1:8081")
-USER = os.environ.get("ERP_USER", "admin")
-PWD = os.environ.get("ERP_PASSWORD", "Erp@2026")
+USER = os.environ.get("ERP_USER", "")
+PWD = os.environ.get("ERP_PASSWORD", "")
 TAG = "演示数据"
 
 TOKEN = None
@@ -53,6 +54,8 @@ def call(method, path, body=None, expect=None):
 
 def login():
     global TOKEN
+    if not USER or not PWD:
+        raise SystemExit("未提供账号口令：请设置环境变量 ERP_USER / ERP_PASSWORD")
     TOKEN = call("POST", "/api/auth/login", {"username": USER, "password": PWD})["token"]
 
 
