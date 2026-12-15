@@ -387,35 +387,38 @@ def sales_flow(materials, customers, warehouses):
 
 
 def returns_flow(receipts, shipments):
-    # 采购退货：第 3 张入库退掉第一条明细的一半
-    rid = receipts[2]
-    rd = call("GET", f"/api/pur/receipts/{rid}")
-    items = rd.get("items") or rd.get("details") or []
-    if items and not doc_exists("/api/pur/returns", f"{TAG}-采购退货01"):
-        it = items[0]
-        qty = max(1, float(it.get("qty", 0)) // 2)
-        body = {"receiptId": rid, "returnDate": "2026-10-08", "remark": f"{TAG}-采购退货01",
-                "items": [{"receiptItemId": it["id"], "qty": qty}]}
-        if it.get("batchNo"):
-            body["items"][0]["batchNo"] = it["batchNo"]
-        ret_id = call("POST", "/api/pur/returns", body)
-        call("POST", f"/api/pur/returns/{ret_id}/confirm")
-        STAT["created"] += 1
+    # 重复执行时上游单据已存在、不会重新创建，列表可能变短：按张数各自跳过，不抛异常
+    if len(receipts) > 2:
+        # 采购退货：第 3 张入库退掉第一条明细的一半
+        rid = receipts[2]
+        rd = call("GET", f"/api/pur/receipts/{rid}")
+        items = rd.get("items") or rd.get("details") or []
+        if items and not doc_exists("/api/pur/returns", f"{TAG}-采购退货01"):
+            it = items[0]
+            qty = max(1, float(it.get("qty", 0)) // 2)
+            body = {"receiptId": rid, "returnDate": "2026-10-08", "remark": f"{TAG}-采购退货01",
+                    "items": [{"receiptItemId": it["id"], "qty": qty}]}
+            if it.get("batchNo"):
+                body["items"][0]["batchNo"] = it["batchNo"]
+            ret_id = call("POST", "/api/pur/returns", body)
+            call("POST", f"/api/pur/returns/{ret_id}/confirm")
+            STAT["created"] += 1
 
-    # 销售退货：第 2 张出库退掉第一条明细的一部分
-    sid = shipments[1]
-    sd = call("GET", f"/api/sal/shipments/{sid}")
-    items = sd.get("items") or sd.get("details") or []
-    if items and not doc_exists("/api/sal/returns", f"{TAG}-销售退货01"):
-        it = items[0]
-        qty = max(1, float(it.get("qty", 0)) // 3)
-        body = {"shipmentId": sid, "returnDate": "2026-11-06", "remark": f"{TAG}-销售退货01",
-                "items": [{"shipmentItemId": it["id"], "qty": qty}]}
-        if it.get("batchNo"):
-            body["items"][0]["batchNo"] = it["batchNo"]
-        ret_id = call("POST", "/api/sal/returns", body)
-        call("POST", f"/api/sal/returns/{ret_id}/confirm")
-        STAT["created"] += 1
+    if len(shipments) > 1:
+        # 销售退货：第 2 张出库退掉第一条明细的一部分
+        sid = shipments[1]
+        sd = call("GET", f"/api/sal/shipments/{sid}")
+        items = sd.get("items") or sd.get("details") or []
+        if items and not doc_exists("/api/sal/returns", f"{TAG}-销售退货01"):
+            it = items[0]
+            qty = max(1, float(it.get("qty", 0)) // 3)
+            body = {"shipmentId": sid, "returnDate": "2026-11-06", "remark": f"{TAG}-销售退货01",
+                    "items": [{"shipmentItemId": it["id"], "qty": qty}]}
+            if it.get("batchNo"):
+                body["items"][0]["batchNo"] = it["batchNo"]
+            ret_id = call("POST", "/api/sal/returns", body)
+            call("POST", f"/api/sal/returns/{ret_id}/confirm")
+            STAT["created"] += 1
 
 
 def settlement_flow(customers, suppliers):
