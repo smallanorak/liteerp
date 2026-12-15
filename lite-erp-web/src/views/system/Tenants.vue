@@ -64,7 +64,7 @@
         </el-form-item>
         <el-form-item label="初始密码">
           <el-input v-model="form.adminPassword" type="password" show-password
-            placeholder="默认 admin123，首次登录后请修改" />
+            placeholder="留空则用系统默认，首次登录后请修改" />
         </el-form-item>
       </el-form>
       <template #footer>
