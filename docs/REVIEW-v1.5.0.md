@@ -21,7 +21,7 @@
 **最要命的问题不在功能少，而在「信任链」上有三个洞**：
 
 1. **主键精度丢失**——前端拿到的 id 是错的，编辑保存必失败、删除必 404。这是实测复现的硬伤，不是理论风险。
-2. **默认凭据直接可用**——`admin/admin123` + 固定 JWT 密钥 + 启动日志明文打印密码。Docker 一上公网就是裸奔。
+2. **默认凭据直接可用**——内置默认管理员口令 + 固定 JWT 密钥 + 启动日志明文打印密码。Docker 一上公网就是裸奔。
 3. **仓库还是 private**——star 数 0 不是内容问题，是门没开。
 
 **产品层最大的认知偏差**：定位写的是"老板可直接用"，但系统实际是"会计和仓管用的进销存"。老板要的三件事——今天赚多少、谁欠我钱、哪个货压着——看板有数字，但**没有推送、没有异常提醒、没有手机端看板、没有图表趋势**，老板不会每天主动登录一个后台。
@@ -64,7 +64,7 @@ public Jackson2ObjectMapperBuilderCustomizer longToString() {
 
 ### P0-2 默认凭据与密钥（`AdminInitializer.java` + `application.yml`）
 
-- `LITEERP_ADMIN_PASSWORD` 未设置时用 `admin123`，并在启动日志里 **明文打印** `初始管理员已创建：admin / admin123`（容器日志谁都能看）
+- `LITEERP_ADMIN_PASSWORD` 未设置时退回内置默认口令，并在启动日志里 **明文打印** `初始管理员已创建：admin / 默认口令`（容器日志谁都能看）
 - `liteerp.jwt.secret` 默认 `liteerp-local-dev-secret-change-me-in-production`，长度不足时自动补齐而不报错——**生产忘配也能正常启动**，等于任何人可自签 token 冒充任意租户
 - 白名单里挂了 `/api/auth/captcha`，但 `AuthController` 只有 `/login` 和 `/me`，验证码从未实现；无登录失败计数、无锁定
 
